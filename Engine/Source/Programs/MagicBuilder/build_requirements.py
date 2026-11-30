@@ -7,6 +7,12 @@ newer syntax, no project imports, no side effects.
 `MIN_CMAKE` mirrors the `cmake_minimum_required` of the root `CMakeLists.txt`:
 the environment check must never demand more than the build system itself does.
 
+The module deliberately sits outside `envcheck`: importing anything from that
+package runs `envcheck/__init__.py` and pulls in every check module, which is
+exactly what the gate must not do before it has judged the interpreter. The
+`build_` prefix also keeps the name clear of the `requirements` /
+`requirements.txt` convention used by package managers.
+
 Keep these values in sync with the environment table in README.md / README.en.md.
 """
 

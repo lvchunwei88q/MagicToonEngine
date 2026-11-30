@@ -6,7 +6,7 @@ import re
 import shutil
 import subprocess
 
-from requirements import MIN_CMAKE
+from build_requirements import MIN_CMAKE
 
 from .model import CheckResult, CheckSpec, Status
 
