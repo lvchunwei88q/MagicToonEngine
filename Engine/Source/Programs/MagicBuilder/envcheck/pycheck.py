@@ -6,7 +6,7 @@ import platform
 import sys
 from pathlib import Path
 
-from build_requirements import MIN_PYTHON
+from common.build_requirements import MIN_PYTHON
 
 from .model import CheckResult, CheckSpec, Status
 

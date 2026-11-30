@@ -20,14 +20,14 @@ import sys
 import unicodedata
 
 # The interpreter gate must run before anything that needs 3.12 syntax is
-# imported, so only `build_requirements` (bare constants) and `stage_status`
-# (standard library only) are loaded at module level.
+# imported, so only `common.build_requirements` (bare constants) and
+# `common.stage_status` (standard library only) are loaded at module level.
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
 
-from build_requirements import MIN_PYTHON  # noqa: E402  (needs the sys.path entry above)
-from stage_status import StageStatus  # noqa: E402  (needs the sys.path entry above)
+from common.build_requirements import MIN_PYTHON  # noqa: E402  (needs the sys.path entry above)
+from common.stage_status import StageStatus  # noqa: E402  (needs the sys.path entry above)
 
 RESET = "\x1b[0m"
 STATUS_COLOR = {

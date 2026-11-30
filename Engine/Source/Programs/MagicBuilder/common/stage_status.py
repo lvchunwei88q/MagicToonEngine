@@ -5,7 +5,7 @@ semantic question ("may the next stage run?") while the shell still receives a
 stable exit code. The numeric value orders the outcomes; `exit_code` is what the
 process returns to the caller.
 
-This module sits outside `envcheck` and carries no imports beyond the standard
+This module lives in `common` and carries no imports beyond the standard
 library: `environment_stage` loads it before the interpreter version gate runs.
 """
 

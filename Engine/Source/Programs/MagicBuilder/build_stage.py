@@ -18,7 +18,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from stage_status import StageStatus
+from common.stage_status import StageStatus
 
 DEFAULT_CONFIGURATION = "Debug"
 CONFIGURATIONS = ("Debug", "Release")

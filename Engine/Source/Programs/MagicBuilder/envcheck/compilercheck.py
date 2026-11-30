@@ -14,7 +14,7 @@ import shutil
 import subprocess
 import sys
 
-from build_requirements import MIN_GCC, MIN_MSVC
+from common.build_requirements import MIN_GCC, MIN_MSVC
 
 from .model import CheckResult, CheckSpec, Status
 
