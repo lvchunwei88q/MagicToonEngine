@@ -24,13 +24,13 @@ MagicToonEngine is a C++-based cartoon rendering validation engine focused on re
 
 ## Build Environment Check
 
-Run the environment-check pipeline before building to check Python, Git, Git LFS, and CMake:
+The environment-check pipeline verifies Python, Git, Git LFS, CMake, Ninja, and the compiler; when every check passes it continues into the build:
 
 ```powershell
 py -3 Engine\Source\Programs\MagicBuilder\main.py
 ```
 
-Use `--print-json` to produce JSON for CI or scripts, or `--no-color` to disable ANSI colors.
+Use `--print-envcheck-json` to produce JSON for CI or scripts, or `--no-color` to disable ANSI colors.
 
 ## Get the Source Code
 
@@ -81,6 +81,20 @@ The script configures and builds in the corresponding `out\Ninja_Debug` or `out\
 The script switches the console code page to 936 and runs CMake configuration and Ninja in the same invocation. MSVC/Ninja header dependency tracking requires the encoding of CMake's recorded dependency prefix to match `cl` output; a mismatch can prevent Ninja from recognizing header dependencies and rebuilding after header changes.
 
 Before running MagicCodegenTool, CMake copies the compilation database from the active build directory to `out\engine_codegen_generate\engine_generate_info\engine_compile_commands.buildmeta`. The tool locates this copy from `--generate-dir` and the filename defined in `MagicConfig.h`; it does not read `out\compile_commands.json` copied for IDE tooling. CMake's Ninja/Makefile generators provide the compilation database. Other outputs are written to the same `engine_generate_info` directory: one `.ast` syntax tree per target header containing `MCLASS(...)`, plus `engine_class_info.log` describing classes, functions, access levels, and members annotated with `MMEMBER(...)`. On Clang or marker-parsing errors, MagicCodegenTool continues checking independent headers/classes, reports the collected diagnostics, and then stops before stages that depend on the failed stage. When writing generated headers, it attempts the other files and reports all write failures.
+
+### Building with MagicBuilder
+
+MagicBuilder includes the build stage: once the environment checks pass it configures and compiles immediately, using the same build directory, output directory, and `compile_commands.json` location as `Build.bat`:
+
+```powershell
+py -3 Engine\Source\Programs\MagicBuilder\main.py                  # check, then build Debug
+py -3 Engine\Source\Programs\MagicBuilder\main.py --config Release
+py -3 Engine\Source\Programs\MagicBuilder\main.py --configure-only  # configure without compiling
+py -3 Engine\Source\Programs\MagicBuilder\main.py --jobs 8          # set the number of parallel jobs
+py -3 Engine\Source\Programs\MagicBuilder\main.py --dry-run         # print the commands only
+```
+
+A failing check stops the pipeline at that stage, so no build runs; `--print-envcheck-json` emits JSON only and also skips the build. On Windows it still has to run from a shell that already has the MSVC environment loaded (for example "x64 Native Tools Command Prompt for VS"), because MagicBuilder only reads the caller's environment and never loads vcvars itself.
 
 You can also configure a Visual Studio build manually with CMake:
 

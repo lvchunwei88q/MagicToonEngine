@@ -24,13 +24,13 @@ MagicToonEngine 是一个基于 C++ 的卡通渲染验证引擎，主要用于�
 
 ## 构建环境检测
 
-在构建前可运行环境检测流水线，检查 Python、Git、Git LFS 和 CMake：
+环境检测流水线检查 Python、Git、Git LFS、CMake、Ninja 与编译器；全部通过后会继续执行构建：
 
 ```powershell
 py -3 Engine\Source\Programs\MagicBuilder\main.py
 ```
 
-使用 `--print-json` 可输出供 CI 或脚本消费的 JSON；`--no-color` 可禁用 ANSI 颜色。
+使用 `--print-envcheck-json` 可输出供 CI 或脚本消费的 JSON；`--no-color` 可禁用 ANSI 颜色。
 
 ## 获取源码
 
@@ -81,6 +81,20 @@ git lfs pull
 脚本会将控制台代码页切换为 936，并在同一次运行中完成 CMake 配置和 Ninja 构建。MSVC/Ninja 的头文件依赖跟踪要求 CMake 记录的依赖前缀与 `cl` 输出的编码一致；如果代码页不一致，Ninja 可能无法识别头文件依赖，导致修改头文件后未触发重新编译。
 
 `MagicCodegenTool` 使用 CMake 在运行前从当前构建目录生成的编译数据库副本 `out\engine_codegen_generate\engine_generate_info\engine_compile_commands.buildmeta` 解析头文件；工具根据 `--generate-dir` 和 `MagicConfig.h` 中定义的文件名定位该副本，不会读取供 IDE 使用的 `out\compile_commands.json`。此解析数据库由 CMake 的 Ninja/Makefile 生成器提供。解析结果还包括每个含 `MCLASS(...)` 的目标头文件对应的 `.ast` 语法树，以及记录类、函数、访问级别和 `MMEMBER(...)` 成员变量的 `engine_class_info.log`。遇到 Clang 或标记解析错误时，MagicCodegenTool 会继续检查其他独立头文件/类，汇总诊断后再停止依赖该阶段结果的后续阶段；写生成头文件时也会尝试其他文件，并汇总所有写入错误。
+
+### 使用 MagicBuilder 构建
+
+MagicBuilder 自带构建阶段，环境检测全部通过后直接进入配置与编译，构建目录、产物目录和 `compile_commands.json` 的位置与 `Build.bat` 完全一致：
+
+```powershell
+py -3 Engine\Source\Programs\MagicBuilder\main.py                  # 检测环境并构建 Debug
+py -3 Engine\Source\Programs\MagicBuilder\main.py --config Release
+py -3 Engine\Source\Programs\MagicBuilder\main.py --configure-only  # 只配置，不编译
+py -3 Engine\Source\Programs\MagicBuilder\main.py --jobs 8          # 指定并行任务数
+py -3 Engine\Source\Programs\MagicBuilder\main.py --dry-run         # 只打印将执行的命令
+```
+
+环境检测未通过时流水线在该阶段停止，不会进入构建；`--print-envcheck-json` 只输出 JSON，也不进入构建。Windows 上仍需在已加载 MSVC 环境的命令行中运行（如“x64 Native Tools Command Prompt for VS”），MagicBuilder 只读取调用者的环境，不会自行加载 vcvars。
 
 也可以手动使用 CMake 配置 Visual Studio 构建，例如：
 
