@@ -91,7 +91,7 @@ def _print_result(result, palette: _Palette) -> None:
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
     """Register options owned by the environment-check stage."""
-    parser.add_argument("--print-json", action="store_true", help="Output results as JSON for CI and scripts")
+    parser.add_argument("--print-envcheck-json", action="store_true", help="Output the environment check results in JSON")
 
 
 def run_environment_stage(options: argparse.Namespace) -> int:
