@@ -2,11 +2,13 @@
 
 Usage:
     py -3 main.py
-    py -3 main.py --print-json
+    py -3 main.py --print-envcheck-json
     py -3 main.py --no-color
 
-Results are printed as they arrive in the shared cache; the exit code is 1 when
-any check failed, 2 when the interpreter is too old to run the tool at all.
+Results are printed as they arrive in the shared cache. The stage reports a
+`StageStatus`: `UNSUPPORTED` when the interpreter is too old to run the tool at
+all, `FAIL` when any check failed, `WARN` when only warnings were raised, and
+`STOP` when the JSON mode finished and the pipeline should not continue.
 """
 
 from __future__ import annotations
@@ -18,12 +20,14 @@ import sys
 import unicodedata
 
 # The interpreter gate must run before anything that needs 3.12 syntax is
-# imported, so only `build_requirements` (bare constants) is loaded at module level.
+# imported, so only `build_requirements` (bare constants) and `stage_status`
+# (standard library only) are loaded at module level.
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
 
 from build_requirements import MIN_PYTHON  # noqa: E402  (needs the sys.path entry above)
+from stage_status import StageStatus  # noqa: E402  (needs the sys.path entry above)
 
 RESET = "\x1b[0m"
 STATUS_COLOR = {
@@ -94,7 +98,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--print-envcheck-json", action="store_true", help="Output the environment check results in JSON")
 
 
-def run_environment_stage(options: argparse.Namespace) -> int:
+def run_environment_stage(options: argparse.Namespace) -> StageStatus:
     if sys.version_info < MIN_PYTHON:
         sys.stderr.write(
             "Python {}.{} or later is required (see README for environment requirements). "
@@ -105,7 +109,7 @@ def run_environment_stage(options: argparse.Namespace) -> int:
                 sys.executable,
             )
         )
-        return 2
+        return StageStatus.UNSUPPORTED
 
     from envcheck import CheckRunner, Status, all_checks, get_cache
 
@@ -116,7 +120,9 @@ def run_environment_stage(options: argparse.Namespace) -> int:
     if options.print_envcheck_json:
         runner.run_sync()
         sys.stdout.write(json.dumps(cache.as_dict(), ensure_ascii=False, indent=2) + "\n")
-        return 1 if cache.counts()["fail"] else 0
+        # The JSON is the deliverable: the pipeline stops here either way, and
+        # only a failed check turns the run into an error.
+        return StageStatus.FAIL if cache.counts()["fail"] else StageStatus.STOP
 
     palette = _Palette(not options.no_color and _enable_ansi())
 
@@ -142,4 +148,9 @@ def run_environment_stage(options: argparse.Namespace) -> int:
     counts = cache.counts()
     print("-" * 62)
     print(f"  {counts['ok']} passed | {counts['warn']} warnings | {counts['fail']} failed")
-    return 1 if counts["fail"] else 0
+
+    if counts["fail"]:
+        return StageStatus.FAIL
+    if counts["warn"]:
+        return StageStatus.WARN
+    return StageStatus.OK

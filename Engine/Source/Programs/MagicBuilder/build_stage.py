@@ -18,6 +18,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from stage_status import StageStatus
+
 DEFAULT_CONFIGURATION = "Debug"
 CONFIGURATIONS = ("Debug", "Release")
 GENERATOR = "Ninja"
@@ -140,7 +142,7 @@ def _stream(
     return process.wait()
 
 
-def run_build_stage(options: argparse.Namespace) -> int:
+def run_build_stage(options: argparse.Namespace) -> StageStatus:
     """Configure the project and build it with the requested configuration."""
     root = _project_root()
     build_directory = _build_directory(root, options.config)
@@ -168,16 +170,18 @@ def run_build_stage(options: argparse.Namespace) -> int:
     ]
 
     print("  [1/2] Configure")
+    # `_stream` returns the child process' own exit code, which is a different
+    # scale from `StageStatus`; the stage translates it.
     status = _stream(configure, root, options.dry_run, code_page)
     if status != 0:
         print()
         print(f"  Configure failed (exit code {status}).")
-        return 1
+        return StageStatus.FAIL
 
     if options.configure_only:
         print()
         print("  Configure done; stopping before the build step.")
-        return 0
+        return StageStatus.STOP
 
     build = ["cmake", "--build", str(build_directory)]
     if options.jobs is not None:
@@ -189,12 +193,12 @@ def run_build_stage(options: argparse.Namespace) -> int:
     if status != 0:
         print()
         print(f"  Build failed (exit code {status}).")
-        return 1
+        return StageStatus.FAIL
 
     if options.dry_run:
         print()
         print("  Dry run: no command was executed.")
-        return 0
+        return StageStatus.STOP
 
     source_database = build_directory / COMPILE_DATABASE
     target_database = root / "out" / COMPILE_DATABASE
@@ -205,6 +209,8 @@ def run_build_stage(options: argparse.Namespace) -> int:
     else:
         print()
         print(f"  Warning: {COMPILE_DATABASE} was not produced by the configure step.")
+        print(f"  Artifacts: Binary/{options.config}")
+        return StageStatus.WARN
 
     print(f"  Artifacts: Binary/{options.config}")
-    return 0
+    return StageStatus.OK

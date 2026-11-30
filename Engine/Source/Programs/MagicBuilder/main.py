@@ -22,15 +22,16 @@ def build_parser():
     return parser
 
 
-def main(argv=None):
+def main(argv=None) -> int:
     options = build_parser().parse_args(argv)
 
-    # Pipeline stages run in order; a failing stage stops the pipeline.
+    # Each stage decides for itself whether the pipeline may continue; `main`
+    # only relays that decision and the exit code it maps to.
     status = run_environment_stage(options)
-    if status != 0 or options.print_envcheck_json:
-        return status
+    if not status.allows_next_stage:
+        return status.exit_code
 
-    return run_build_stage(options)
+    return run_build_stage(options).exit_code
 
 
 if __name__ == "__main__":
