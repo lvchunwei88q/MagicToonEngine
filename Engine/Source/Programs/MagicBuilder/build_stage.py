@@ -23,7 +23,8 @@ CONFIGURATIONS = ("Debug", "Release")
 GENERATOR = "Ninja"
 COMPILE_DATABASE = "compile_commands.json"
 STEP_INDENT = "      "
-FALLBACK_CODE_PAGE = "65001"
+UTF8_CODE_PAGE = "65001"
+FALLBACK_CODE_PAGE = UTF8_CODE_PAGE
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
@@ -96,7 +97,7 @@ def _windows_code_page() -> str:
 
 def _output_encoding(code_page: str) -> str:
     """Python codec name for a code page, e.g. 936 -> cp936."""
-    return "utf-8" if code_page == FALLBACK_CODE_PAGE else f"cp{code_page}"
+    return "utf-8" if code_page == UTF8_CODE_PAGE else f"cp{code_page}"
 
 
 def _stream(
