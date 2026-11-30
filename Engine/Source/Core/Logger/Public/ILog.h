@@ -4,7 +4,6 @@
 
 #include <sstream>
 #include <string>
-#include <format>
 #include <deque>  // Circular buffer
 
 // Macro definition (for easy use)
