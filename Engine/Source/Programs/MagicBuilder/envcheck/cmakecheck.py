@@ -6,9 +6,12 @@ import re
 import shutil
 import subprocess
 
+from requirements import MIN_CMAKE
+
 from .model import CheckResult, CheckSpec, Status
 
-MIN_CMAKE = (3, 20, 0)
+MIN_CMAKE_TEXT = ".".join(str(part) for part in MIN_CMAKE[:2])
+REQUIREMENT = "CMake " + MIN_CMAKE_TEXT + " or later is required by this project"
 COMMAND_TIMEOUT_SECONDS = 10
 VERSION_PATTERN = re.compile(r"cmake version\s+(\d+)\.(\d+)(?:\.(\d+))?", re.IGNORECASE)
 
@@ -21,8 +24,8 @@ def check_cmake() -> CheckResult:
             title="CMake",
             status=Status.FAIL,
             summary="CMake was not found on PATH",
-            detail=("CMake 3.20 or later is required by this project",),
-            data={"installed": False, "required": "3.20+"},
+            detail=(REQUIREMENT,),
+            data={"installed": False, "required": MIN_CMAKE_TEXT + "+"},
         )
 
     try:
@@ -41,7 +44,7 @@ def check_cmake() -> CheckResult:
             status=Status.FAIL,
             summary="CMake version check timed out",
             detail=(f"Command: {executable} --version",),
-            data={"installed": True, "executable": executable, "required": "3.20+"},
+            data={"installed": True, "executable": executable, "required": MIN_CMAKE_TEXT + "+"},
         )
     except OSError as exc:
         return CheckResult(
@@ -50,7 +53,7 @@ def check_cmake() -> CheckResult:
             status=Status.FAIL,
             summary="Could not run CMake",
             detail=(str(exc),),
-            data={"installed": False, "executable": executable, "required": "3.20+"},
+            data={"installed": False, "executable": executable, "required": MIN_CMAKE_TEXT + "+"},
         )
 
     output = (result.stdout or result.stderr).strip()
@@ -65,7 +68,7 @@ def check_cmake() -> CheckResult:
                 "installed": True,
                 "executable": executable,
                 "exit_code": result.returncode,
-                "required": "3.20+",
+                "required": MIN_CMAKE_TEXT + "+",
             },
         )
 
@@ -77,7 +80,7 @@ def check_cmake() -> CheckResult:
             status=Status.FAIL,
             summary="Could not determine the CMake version",
             detail=(output or "CMake returned no version information",),
-            data={"installed": True, "executable": executable, "required": "3.20+"},
+            data={"installed": True, "executable": executable, "required": MIN_CMAKE_TEXT + "+"},
         )
 
     version = tuple(int(part or 0) for part in match.groups())
@@ -90,13 +93,13 @@ def check_cmake() -> CheckResult:
         summary=f"CMake {version_text}",
         detail=(
             f"Executable: {executable}",
-            f"Required: CMake {MIN_CMAKE[0]}.{MIN_CMAKE[1]} or later",
+            REQUIREMENT if not satisfies else f"Required: CMake {MIN_CMAKE_TEXT} or later",
         ),
         data={
             "installed": True,
             "executable": executable,
             "version": version_text,
-            "required": f"{MIN_CMAKE[0]}.{MIN_CMAKE[1]}+",
+            "required": MIN_CMAKE_TEXT + "+",
             "satisfies_requirement": satisfies,
         },
     )

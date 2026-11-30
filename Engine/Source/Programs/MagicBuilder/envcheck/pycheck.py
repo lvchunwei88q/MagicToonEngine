@@ -6,10 +6,9 @@ import platform
 import sys
 from pathlib import Path
 
-from .model import CheckResult, CheckSpec, Status
+from requirements import MIN_PYTHON
 
-# Minimum version documented in README.md / README.en.md.
-MIN_PYTHON = (3, 12)
+from .model import CheckResult, CheckSpec, Status
 
 
 def check_python_version() -> CheckResult:

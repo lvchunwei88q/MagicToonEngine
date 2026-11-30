@@ -17,7 +17,14 @@ import os
 import sys
 import unicodedata
 
-MIN_PYTHON = (3, 12)
+# The interpreter gate must run before anything that needs 3.12 syntax is
+# imported, so only `requirements` (bare constants) is loaded at module level.
+_HERE = os.path.dirname(os.path.abspath(__file__))
+if _HERE not in sys.path:
+    sys.path.insert(0, _HERE)
+
+from requirements import MIN_PYTHON  # noqa: E402  (needs the sys.path entry above)
+
 RESET = "\x1b[0m"
 STATUS_COLOR = {
     "ok": "\x1b[32m",
@@ -99,10 +106,6 @@ def run_environment_stage(options: argparse.Namespace) -> int:
             )
         )
         return 2
-
-    here = os.path.dirname(os.path.abspath(__file__))
-    if here not in sys.path:
-        sys.path.insert(0, here)
 
     from envcheck import CheckRunner, Status, all_checks, get_cache
 
