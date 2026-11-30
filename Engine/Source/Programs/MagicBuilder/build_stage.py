@@ -11,6 +11,8 @@ time, so configure and build must run under the same code page.
 from __future__ import annotations
 
 import argparse
+import ctypes
+import re
 import shutil
 import subprocess
 import sys
@@ -19,9 +21,9 @@ from pathlib import Path
 DEFAULT_CONFIGURATION = "Debug"
 CONFIGURATIONS = ("Debug", "Release")
 GENERATOR = "Ninja"
-WINDOWS_CODE_PAGE = "936"
 COMPILE_DATABASE = "compile_commands.json"
 STEP_INDENT = "      "
+FALLBACK_CODE_PAGE = "65001"
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
@@ -60,11 +62,49 @@ def _build_directory(root: Path, configuration: str) -> Path:
     return root / "out" / f"Ninja_{configuration}"
 
 
-def _output_encoding() -> str:
-    return "cp936" if sys.platform == "win32" else "utf-8"
+def _windows_code_page() -> str:
+    """Current console code page, e.g. "936".
+
+    Falls back to the system ANSI code page when the query fails. The value is
+    resolved at runtime instead of being hard-coded so the stage works on any
+    localized Windows install.
+    """
+    if sys.platform != "win32":
+        return FALLBACK_CODE_PAGE
+
+    try:
+        result = subprocess.run(
+            ["cmd", "/c", "chcp"],
+            capture_output=True,
+            text=True,
+            errors="replace",
+            timeout=5,
+            check=False,
+        )
+        # Output looks like "Active code page: 936" or "活动代码页: 936".
+        match = re.search(r"(\d{3,5})", result.stdout)
+        if match:
+            return match.group(1)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+    try:
+        return str(ctypes.windll.kernel32.GetACP())
+    except (AttributeError, OSError):
+        return FALLBACK_CODE_PAGE
 
 
-def _stream(arguments: list[str], working_directory: Path, dry_run: bool) -> int:
+def _output_encoding(code_page: str) -> str:
+    """Python codec name for a code page, e.g. 936 -> cp936."""
+    return "utf-8" if code_page == FALLBACK_CODE_PAGE else f"cp{code_page}"
+
+
+def _stream(
+    arguments: list[str],
+    working_directory: Path,
+    dry_run: bool,
+    code_page: str,
+) -> int:
     """Run one external command, echoing its output and returning its exit code."""
     printable = " ".join(str(argument) for argument in arguments)
     print(f"{STEP_INDENT}$ {printable}")
@@ -76,7 +116,7 @@ def _stream(arguments: list[str], working_directory: Path, dry_run: bool) -> int
         # command as an argv list makes Python escape inner quotes and cmd fails.
         command_line = subprocess.list2cmdline([str(argument) for argument in arguments])
         process = subprocess.Popen(
-            f"chcp {WINDOWS_CODE_PAGE} >nul & {command_line}",
+            f"chcp {code_page} >nul & {command_line}",
             cwd=str(working_directory),
             shell=True,
             stdout=subprocess.PIPE,
@@ -90,7 +130,7 @@ def _stream(arguments: list[str], working_directory: Path, dry_run: bool) -> int
             stderr=subprocess.STDOUT,
         )
 
-    encoding = _output_encoding()
+    encoding = _output_encoding(code_page)
     assert process.stdout is not None
     for raw_line in iter(process.stdout.readline, b""):
         sys.stdout.write(STEP_INDENT + raw_line.decode(encoding, "replace"))
@@ -103,12 +143,15 @@ def run_build_stage(options: argparse.Namespace) -> int:
     """Configure the project and build it with the requested configuration."""
     root = _project_root()
     build_directory = _build_directory(root, options.config)
+    code_page = _windows_code_page()
 
     print()
     print("MagicToonEngine - Build")
     print("-" * 62)
     print(f"  Configuration   {options.config}")
     print(f"  Build directory {build_directory.relative_to(root)}")
+    if sys.platform == "win32":
+        print(f"  Code page       {code_page}")
     print()
 
     configure = [
@@ -124,7 +167,7 @@ def run_build_stage(options: argparse.Namespace) -> int:
     ]
 
     print("  [1/2] Configure")
-    status = _stream(configure, root, options.dry_run)
+    status = _stream(configure, root, options.dry_run, code_page)
     if status != 0:
         print()
         print(f"  Configure failed (exit code {status}).")
@@ -141,7 +184,7 @@ def run_build_stage(options: argparse.Namespace) -> int:
 
     print()
     print("  [2/2] Build")
-    status = _stream(build, root, options.dry_run)
+    status = _stream(build, root, options.dry_run, code_page)
     if status != 0:
         print()
         print(f"  Build failed (exit code {status}).")

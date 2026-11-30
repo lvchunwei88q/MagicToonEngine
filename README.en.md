@@ -96,6 +96,8 @@ py -3 Engine\Source\Programs\MagicBuilder\main.py --dry-run         # print the 
 
 A failing check stops the pipeline at that stage, so no build runs; `--print-envcheck-json` emits JSON only and also skips the build. On Windows it still has to run from a shell that already has the MSVC environment loaded (for example "x64 Native Tools Command Prompt for VS"), because MagicBuilder only reads the caller's environment and never loads vcvars itself.
 
+On Windows the build stage also probes the current console code page (falling back to the system ANSI code page) and runs both the CMake configure and the Ninja build under it, so an encoding mismatch can no longer break MSVC header dependency tracking.
+
 You can also configure a Visual Studio build manually with CMake:
 
 ```powershell

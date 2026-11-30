@@ -96,6 +96,8 @@ py -3 Engine\Source\Programs\MagicBuilder\main.py --dry-run         # 只打印�
 
 环境检测未通过时流水线在该阶段停止，不会进入构建；`--print-envcheck-json` 只输出 JSON，也不进入构建。Windows 上仍需在已加载 MSVC 环境的命令行中运行（如“x64 Native Tools Command Prompt for VS”），MagicBuilder 只读取调用者的环境，不会自行加载 vcvars。
 
+Windows 下构建阶段会探测当前控制台代码页（探测失败时回退到系统 ANSI 代码页），并让 CMake 配置与 Ninja 构建在同一代码页下执行，避免 MSVC 依赖前缀的编码不一致导致头文件依赖失效。
+
 也可以手动使用 CMake 配置 Visual Studio 构建，例如：
 
 ```powershell
