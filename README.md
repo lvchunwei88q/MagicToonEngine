@@ -4,21 +4,22 @@
 
 MagicToonEngine 是一个基于 C++ 的卡通渲染验证引擎，主要用于渲染效果原型开发与可视化验证。项目采用 CMake 组织模块；仓库自带的 `Build.bat` 使用 Ninja 构建，也可以手动使用 Visual Studio / MSBuild 生成项目。
 
-`Windows 10/11 x64 only. Other operating systems (including Linux, macOS, Android, iOS) are not supported.`
+支持 Windows 10/11 x64（MSVC）和 Linux（GCC）构建。macOS、Android、iOS 等平台当前不受支持。
 
 ## 环境要求
 
 | 组件 | 要求 | 说明 |
 | --- | --- | --- |
-| 操作系统 | Windows 10/11 x64 | 当前仅支持 Windows 平台 |
-| Visual Studio | 2022 或 2026 | 需安装“使用 C++ 的桌面开发”工作负载和 Windows SDK，提供 MSVC 编译器 |
+| 操作系统 | Windows 10/11 x64 或 Linux | Windows 使用 MSVC；Linux 使用 GCC |
+| C++ 编译器 | Windows：MSVC 19.30+；Linux：GCC 12.1+ | MagicBuilder 会检查平台、编译器版本及 Windows 目标架构 |
+| Visual Studio | 2022 或 2026（Windows） | 需安装“使用 C++ 的桌面开发”工作负载和 Windows SDK，提供 MSVC 编译器 |
 | CMake | 3.20 或更高 | 由根目录 `CMakeLists.txt` 控制最低版本 |
 | Git | 可用版本 | 用于获取源码 |
 | Git LFS | 必需 | 用于下载 `Engine/ThirdParty` 中的大文件 |
 | Ninja | 必需，不可选 | Python 版 MagicBuilder 的必需构建依赖；必须可从 `PATH` 调用 |
 | Python | 3.12 或更高 | 构建辅助脚本（构建环境检测、构建流程自动化）使用 Python 实现；需可通过 `py -3` 或 `python` 调用，推荐 64 位 |
 
-> Ninja 是 Python 版 MagicBuilder 的硬性前置条件，不安装或未加入 `PATH` 时环境检测会失败。MSVC 编译时还需确保 `cl` 与对应的 MSVC 环境变量可用。
+> Ninja 是 Python 版 MagicBuilder 的硬性前置条件，不安装或未加入 `PATH` 时环境检测会失败。Windows 下还需确保 `cl` 与对应的 MSVC 环境变量可用；Linux 下需确保 GCC 的 `g++` 可从 `PATH` 调用。
 
 > Python 3.12 及以上用于运行仓库的构建辅助脚本（环境检测与构建流程自动化）。可用 `py -3 --version` 或 `python --version` 确认当前版本；若只有 3.11 或更低版本，请先升级。
 
@@ -31,6 +32,12 @@ py -3 Engine\Source\Programs\MagicBuilder\main.py
 ```
 
 使用 `--print-envcheck-json` 可输出供 CI 或脚本消费的 JSON；`--no-color` 可禁用 ANSI 颜色。
+
+Linux 使用 Python 3 直接运行：
+
+```bash
+python3 Engine/Source/Programs/MagicBuilder/main.py
+```
 
 ## 获取源码
 
@@ -96,6 +103,14 @@ py -3 Engine\Source\Programs\MagicBuilder\main.py --dry-run         # 只打印�
 
 环境检测未通过时流水线在该阶段停止，不会进入构建；`--print-envcheck-json` 只输出 JSON，也不进入构建。Windows 上仍需在已加载 MSVC 环境的命令行中运行（如“x64 Native Tools Command Prompt for VS”），MagicBuilder 只读取调用者的环境，不会自行加载 vcvars。
 
+Linux 上使用 GCC，无需 MSVC 环境：
+
+```bash
+python3 Engine/Source/Programs/MagicBuilder/main.py
+python3 Engine/Source/Programs/MagicBuilder/main.py --config Release
+python3 Engine/Source/Programs/MagicBuilder/main.py --configure-only
+```
+
 Windows 下构建阶段会探测当前控制台代码页（探测失败时回退到系统 ANSI 代码页），并让 CMake 配置与 Ninja 构建在同一代码页下执行，避免 MSVC 依赖前缀的编码不一致导致头文件依赖失效。
 
 也可以手动使用 CMake 配置 Visual Studio 构建，例如：
@@ -149,4 +164,4 @@ Update.bat               # 更新源码和 LFS 依赖
 
 ## 说明
 
-本项目当前面向 Windows 平台的本地开发与调试，适合在可视化评估、渲染效果验证和引擎原型开发场景中使用。若你希望在 IDE 中进一步调试或扩展渲染功能，可先生成 Visual Studio 解决方案，再从 `out\VS` 处打开项目。
+本项目支持 Windows/MSVC 与 Linux/GCC 本地开发和调试，适合在可视化评估、渲染效果验证和引擎原型开发场景中使用。Windows 用户可生成 Visual Studio 解决方案，再从 `out\VS` 处打开项目。

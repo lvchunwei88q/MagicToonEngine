@@ -9,7 +9,7 @@
 | [01-缺陷总览.md](01-缺陷总览.md) | 全部缺陷清单表格（按等级分组），可作为修复排期清单 |
 | [02-P0-严重缺陷.md](02-P0-严重缺陷.md) | 第十轮历史快照：严重缺陷 1 条 |
 | [03-P1-高危缺陷.md](03-P1-高危缺陷.md) | 第十轮历史快照：高危缺陷 15 条 |
-| [04-P2-中等缺陷.md](04-P2-中等缺陷.md) | 第十轮历史快照 42 条，另增 P2-49 |
+| [04-P2-中等缺陷.md](04-P2-中等缺陷.md) | 第十轮历史快照 42 条；P2-47、P2-49 已修复并移出活动清单 |
 | [05-P3-低危与代码质量.md](05-P3-低危与代码质量.md) | 第十轮历史快照：低危与代码质量问题 19 条 |
 | [06-架构与工程化建议.md](06-架构与工程化建议.md) | 跨模块的架构级建议与分批次修复路线图 |
 | [07-修复复核记录.md](07-修复复核记录.md) | 十轮历史审查记录及截至 2026-12-01 的定向复核补记 |
@@ -33,7 +33,7 @@
 - **P1-19 已部分缓解**：`d757c07` 恢复了 MSVC `/showIncludes` 依赖标记；`ac8aee2` 让 `Build.bat` 在配置和构建前固定使用代码页 936。`08-ImGui拆分复核报告.md` 记录了通过该入口获得非零 Ninja 依赖的实测。绕过 `Build.bat`、或配置与构建使用不同代码页时，依赖跟踪风险仍存在；原“所有 obj 都是 `#deps 0`”仅适用于 2026-11-19 的旧基准。
 - **P1-15 仍需处理**：测试目标已增加到 `ObjectTest`、`AbsolutePathTest`、`LibClangTest` 和 `ImGuiSmokeTest` 四个，但当前 CMake 中仍没有 `enable_testing()` / `add_test()`，CTest 不会运行它们。`ObjectTest` 中“不可序列化”类仍带 `MSERIALIZATION`；新增的 `AbsolutePathTest` 只输出路径，不覆盖工作目录缓存失效。
 - **P3-13 文档不一致已在本次修订**：根 README 的第三方目录路径与不存在的 `GenerateVSProject.bat` 已纠正，中英文版本均补充环境检测流水线命令；顶层 CMake 的 Visual Studio 启动项目注释也已修正。
-- **P2-47 的平台范围需重新定级**：根 README 明确声明只支持 Windows。该条关于 Linux 下路径类型不兼容的结论属于非支持平台的可移植性限制，不应直接等同于当前受支持配置中的运行缺陷；是否保留为工程化事项需按未来平台目标决定。
+- **当时对 P2-47 的平台范围判断已被后续支持矩阵修正取代**：本次确认项目支持 Windows/MSVC 与 Linux/GCC，因此 Linux 路径编译兼容性属于支持要求，已在最新定向复核中修复。
 
 ## 最新定向复核（`6168e81`，2026-12-01）
 
@@ -41,7 +41,8 @@
 
 - **P1-15 仍未闭环**：`Tests/CMakeLists.txt` 现在有五个目标：`ObjectTest`、`AbsolutePathTest`、`LibClangTest`、`ImGuiSmokeTest`、`plfwTest`。仍未发现 `enable_testing()` / `add_test()`，CTest 不会运行这些目标；`ObjectTest` 的“不可序列化”用例矛盾和 `AbsolutePathTest` 未覆盖工作目录缓存失效也仍需处理。
 - **P1-19 状态需区分构建入口**：`Build.bat` 仍固定使用代码页 936；新增的 MagicBuilder 构建阶段则运行时探测当前代码页，并在 CMake 配置和 Ninja 构建命令中使用同一值。源码路径现已覆盖两种入口，但本次没有用 MagicBuilder 重建并复测 `ninja -t deps`，因此只将其记为代码层面的缓解，不把历史实测外推到新入口。绕过两者的外部构建仍需单独验证。
-- **新增 P2-49**：环境检查将所有非 Windows 平台都按 GCC 检查，但只按版本号识别编译器；macOS 的 Apple Clang 可能被当作 GCC 放行。MSVC 检查虽读取架构信息，却没有用它决定通过/失败；因此不受支持的平台、编译器或 x86/ARM64 MSVC 环境可能通过检查。详见 [P2-49](04-P2-中等缺陷.md)。
+- **P2-49 已修复**：环境检查按支持矩阵分流为 Windows/MSVC x64 与 Linux/GCC；拒绝 macOS 等不支持平台、非 x64 或无法识别的 MSVC 目标，以及 Linux 上的 Clang。GCC 支持保留。修复及测试记录见 [复核记录第 17 节](07-修复复核记录.md)。
+- **P2-47 已修复**：`WriteMetadataFiles.cpp` 改用原生 `IO::path` 进行路径拼接，避免 Linux 上 `std::wstring` / 宽字符字面量与 `std::filesystem::path` 类型不兼容。修复记录见 [复核记录第 18 节](07-修复复核记录.md)。
 - **P3-13 文档同步**：中英文 README 已补充 MagicBuilder 的 CMake/Ninja 构建阶段、配置、并行任务和 dry-run 用法；缺陷文档仍需持续与脚本行为同步。
 
 ## 审查范围

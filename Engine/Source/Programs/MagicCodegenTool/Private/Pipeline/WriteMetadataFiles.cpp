@@ -23,19 +23,20 @@ namespace MCT {
 					const auto& metadata = generatedMetadata[index];
 					try
 					{
-						const std::wstring headerStem =
-							metadata.headerPath.stem().native();
+						// Extract the file name from the path and remove the extension
+						const IO::path headerStem = metadata.headerPath.stem();
 						const IO::path outputDirectory =
 							MagicGeneralPipelinedData::Get().GetRefGeneratePath()
-							/ L"Object" / IO::ToWideString(metadata.moduleName);
+							/ "Object" / std::filesystem::u8path(metadata.moduleName);
 						if (!IO::CreateDirectory(outputDirectory))
 						{
 							throw std::runtime_error(
 								"Could not create generated header directory");
 						}
 
-						const IO::path outputPath =
-							outputDirectory / (headerStem + L".object.generate.h");
+						IO::path outputFileName = headerStem;
+						outputFileName += u8".object.generate.h";
+						const IO::path outputPath = outputDirectory / outputFileName;
 						std::ofstream output(
 							outputPath,
 							std::ios::binary | std::ios::trunc);

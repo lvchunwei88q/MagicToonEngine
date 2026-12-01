@@ -19,9 +19,7 @@ Keep these values in sync with the environment table in README.md / README.en.md
 MIN_PYTHON = (3, 12)
 MIN_CMAKE = (3, 20, 0)
 
-# Supported toolchains: MSVC on Windows, GCC on Linux. The floors are support
-# decisions rather than consequences of any single source file: 19.30 is the
-# Visual Studio 2022 toolset (see README), 12.1 is the oldest GCC this project
-# targets.
+# Supported toolchains: MSVC on Windows x64 and GCC on Linux. These floors are
+# support decisions rather than consequences of any single source file.
 MIN_MSVC = (19, 30)
 MIN_GCC = (12, 1)

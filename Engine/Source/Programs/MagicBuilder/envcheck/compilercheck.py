@@ -19,6 +19,7 @@ from common.build_requirements import MIN_GCC, MIN_MSVC
 from .model import CheckResult, CheckSpec, Status
 
 COMMAND_TIMEOUT_SECONDS = 10
+SUPPORTED_ARCHITECTURE = "x64"
 
 MSVC_VERSION_PATTERN = re.compile(r"Compiler Version\s+(\d+)\.(\d+)\.(\d+)", re.IGNORECASE)
 MSVC_ARCH_PATTERN = re.compile(r"\bfor\s+(x64|x86|ARM64)\b", re.IGNORECASE)
@@ -28,8 +29,6 @@ SDK_PATTERN = re.compile(r"Windows Kits[\\/](\d+)[\\/]Include[\\/]([\d.]+)", re.
 # as `clang-1500.3.9.4`.
 VERSION_TRIPLE_PATTERN = re.compile(r"(?<![\d.])(\d+)\.(\d+)\.(\d+)(?![\d.])")
 
-# `g++` is the GCC C++ driver on Unix-like systems and the only toolchain this
-# project supports there.
 GCC_EXECUTABLE = "g++"
 
 MSVC_TEXT = f"{MIN_MSVC[0]}.{MIN_MSVC[1]}"
@@ -43,7 +42,7 @@ MSVC_ENVIRONMENT_HINT = (
 )
 GCC_INSTALL_HINT = (
     "Install GCC (for example `apt install build-essential`) so that `g++` is on PATH; "
-    "MSVC and GCC are the supported toolchains."
+    "MSVC on Windows and GCC on Linux are the supported toolchains."
 )
 
 
@@ -74,10 +73,28 @@ def _padded(version: tuple[int, ...]) -> tuple[int, int, int]:
 
 
 def check_compiler() -> CheckResult:
-    """Detect the C++ compiler exposed by the current environment."""
+    """Check that the current platform and compiler match project support."""
     if sys.platform == "win32":
         return _check_msvc()
-    return _check_gcc()
+    if sys.platform.startswith("linux"):
+        return _check_gcc()
+
+    return CheckResult(
+        check_id="compiler.installation",
+        title="Compiler",
+        status=Status.FAIL,
+        summary=f"Unsupported platform: {sys.platform}",
+        detail=(
+            "MagicToonEngine supports Windows x64 with MSVC and Linux with GCC.",
+            "Use a supported operating system and compiler toolchain.",
+        ),
+        data={
+            "installed": False,
+            "family": "unsupported",
+            "platform": sys.platform,
+            "required": "Windows x64 with MSVC or Linux with GCC",
+        },
+    )
 
 
 def _check_msvc() -> CheckResult:
@@ -162,6 +179,22 @@ def _check_msvc() -> CheckResult:
     if not satisfies:
         status = Status.FAIL
         detail.extend((f"Installed MSVC {version_text} is below {MSVC_TEXT}.", MSVC_REQUIREMENT))
+    elif arch_match is None:
+        status = Status.FAIL
+        detail.extend(
+            (
+                "Could not determine the MSVC target architecture.",
+                f"Use an x64 MSVC Developer Command Prompt; {SUPPORTED_ARCHITECTURE} is required.",
+            )
+        )
+    elif arch_match.group(1).lower() != SUPPORTED_ARCHITECTURE:
+        status = Status.FAIL
+        detail.extend(
+            (
+                f"MSVC target architecture {arch_match.group(1)} is not supported.",
+                f"Use an x64 MSVC Developer Command Prompt; {SUPPORTED_ARCHITECTURE} is required.",
+            )
+        )
     elif not environment_ready:
         status = Status.FAIL
         detail.extend(
@@ -173,6 +206,7 @@ def _check_msvc() -> CheckResult:
     else:
         status = Status.OK
         detail.append(f"Required: MSVC {MSVC_TEXT} or later")
+        detail.append(f"Required target architecture: {SUPPORTED_ARCHITECTURE}")
 
     return CheckResult(
         check_id="compiler.installation",
@@ -192,6 +226,7 @@ def _check_msvc() -> CheckResult:
             "lib_paths": lib_paths,
             "sdk": sdk,
             "arch": arch_match.group(1) if arch_match is not None else "",
+            "required_arch": SUPPORTED_ARCHITECTURE,
         },
     )
 
@@ -232,15 +267,38 @@ def _check_gcc() -> CheckResult:
             title="Compiler",
             status=Status.FAIL,
             summary="Could not run GCC",
-            detail=(str(exc), "Check the g++ found on PATH.", GCC_REQUIREMENT),
+            detail=(str(exc), "Check that the g++ found on PATH is GCC.", GCC_REQUIREMENT),
             data={"installed": False, "family": "gcc", "executable": executable, "required": f"{GCC_TEXT}+"},
         )
 
     output = (result.stdout or result.stderr or "").strip()
     first_line = output.splitlines()[0] if output else ""
-    # Distributions print the package version first and the compiler release
-    # last, for example `g++ (Ubuntu 13.2.0-23ubuntu4) 13.2.0`, so the last
-    # triple on the line is the one to report.
+    if "clang" in first_line.casefold():
+        return CheckResult(
+            check_id="compiler.installation",
+            title="Compiler",
+            status=Status.FAIL,
+            summary="Clang was found where GCC is required",
+            detail=(first_line, GCC_REQUIREMENT),
+            data={
+                "installed": True,
+                "family": "clang",
+                "executable": executable,
+                "required": f"{GCC_TEXT}+",
+            },
+        )
+    if result.returncode != 0:
+        return CheckResult(
+            check_id="compiler.installation",
+            title="Compiler",
+            status=Status.FAIL,
+            summary="GCC version check failed",
+            detail=(first_line or f"g++ returned exit code {result.returncode}", GCC_REQUIREMENT),
+            data={"installed": True, "family": "gcc", "executable": executable, "required": f"{GCC_TEXT}+"},
+        )
+
+    # Distributions print package metadata before the compiler release, e.g.
+    # `g++ (Ubuntu 13.2.0-23ubuntu4) 13.2.0`; use the final version triple.
     triples = VERSION_TRIPLE_PATTERN.findall(first_line)
     if not triples:
         return CheckResult(
@@ -248,7 +306,7 @@ def _check_gcc() -> CheckResult:
             title="Compiler",
             status=Status.FAIL,
             summary="Could not determine the GCC version",
-            detail=(first_line or "g++ returned no version information", "Check that the g++ on PATH is a working GCC toolchain."),
+            detail=(first_line or "g++ returned no version information", GCC_REQUIREMENT),
             data={"installed": True, "family": "gcc", "executable": executable, "required": f"{GCC_TEXT}+"},
         )
 

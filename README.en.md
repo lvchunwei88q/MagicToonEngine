@@ -4,21 +4,22 @@
 
 MagicToonEngine is a C++-based cartoon rendering validation engine focused on rendering prototype development and visual verification. The project is organized with CMake; the included `Build.bat` builds with Ninja, and Visual Studio / MSBuild projects can also be generated manually.
 
-`Windows 10/11 x64 only. Other operating systems (including Linux, macOS, Android, iOS) are not supported.`
+Windows 10/11 x64 (MSVC) and Linux (GCC) builds are supported. macOS, Android, iOS, and other platforms are not currently supported.
 
 ## Requirements
 
 | Component | Requirement | Notes |
 | --- | --- | --- |
-| Operating System | Windows 10/11 x64 | The project currently supports Windows only |
-| Visual Studio | 2022 or 2026 | Install the Desktop development with C++ workload and Windows SDK to provide the MSVC compiler |
+| Operating System | Windows 10/11 x64 or Linux | Use MSVC on Windows and GCC on Linux |
+| C++ Compiler | Windows: MSVC 19.30+; Linux: GCC 12.1+ | MagicBuilder checks the platform, compiler version, and Windows target architecture |
+| Visual Studio | 2022 or 2026 (Windows) | Install the Desktop development with C++ workload and Windows SDK to provide the MSVC compiler |
 | CMake | 3.20 or newer | Minimum version is defined by the root `CMakeLists.txt` |
 | Git | Any recent version | Used to fetch source code |
 | Git LFS | Required | Required to download large files in `Engine/ThirdParty` |
 | Ninja | Required; not optional | Mandatory build dependency for the Python-based MagicBuilder; it must be available on `PATH` |
-| Python | 3.12 or newer | Build helper scripts (environment checks and build automation) are written in Python; must be callable via `py -3` or `python`, 64-bit recommended |
+| Python | 3.12 or newer | Build helper scripts (environment checks and build automation) are written in Python; use `py -3`/`python` on Windows or `python3` on Linux; 64-bit recommended |
 
-> Ninja is a hard prerequisite for the Python-based MagicBuilder. If it is not installed and available on `PATH`, the environment check fails. MSVC compilation also requires `cl` and the corresponding MSVC environment variables.
+> Ninja is a hard prerequisite for the Python-based MagicBuilder. If it is not installed and available on `PATH`, the environment check fails. On Windows, `cl` and the corresponding MSVC environment variables are required; on Linux, GCC's `g++` must be available on `PATH`.
 
 > Python 3.12 or newer is required by the repository's build helper scripts (environment checks and build automation). Run `py -3 --version` or `python --version` to confirm the version; upgrade first if only 3.11 or older is installed.
 
@@ -31,6 +32,12 @@ py -3 Engine\Source\Programs\MagicBuilder\main.py
 ```
 
 Use `--print-envcheck-json` to produce JSON for CI or scripts, or `--no-color` to disable ANSI colors.
+
+On Linux, run Python 3 directly:
+
+```bash
+python3 Engine/Source/Programs/MagicBuilder/main.py
+```
 
 ## Get the Source Code
 
@@ -96,6 +103,14 @@ py -3 Engine\Source\Programs\MagicBuilder\main.py --dry-run         # print the 
 
 A failing check stops the pipeline at that stage, so no build runs; `--print-envcheck-json` emits JSON only and also skips the build. On Windows it still has to run from a shell that already has the MSVC environment loaded (for example "x64 Native Tools Command Prompt for VS"), because MagicBuilder only reads the caller's environment and never loads vcvars itself.
 
+On Linux, MagicBuilder uses GCC and does not require an MSVC environment:
+
+```bash
+python3 Engine/Source/Programs/MagicBuilder/main.py
+python3 Engine/Source/Programs/MagicBuilder/main.py --config Release
+python3 Engine/Source/Programs/MagicBuilder/main.py --configure-only
+```
+
 On Windows the build stage also probes the current console code page (falling back to the system ANSI code page) and runs both the CMake configure and the Ninja build under it, so an encoding mismatch can no longer break MSVC header dependency tracking.
 
 You can also configure a Visual Studio build manually with CMake:
@@ -149,4 +164,4 @@ The project depends on several third-party components for rendering, scripting, 
 
 ## Notes
 
-This project is currently focused on Windows local development and debugging, and is suitable for visual evaluation, rendering effect verification, and engine prototype development. If you want to debug or extend rendering features in the IDE, generate the Visual Studio solution first and open the project from `out\VS`.
+This project supports local development and debugging with Windows/MSVC and Linux/GCC, and is suitable for visual evaluation, rendering effect verification, and engine prototype development. Windows users can generate the Visual Studio solution and open it from `out\VS`.
