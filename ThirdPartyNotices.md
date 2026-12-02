@@ -5,7 +5,7 @@ This project uses the following third-party libraries:
 ## Lua
 Copyright (c) 1994–2025 Lua.org, PUC-Rio.
 Licensed under the MIT License.
-See details ThirdParty/lua/LICENSE.txt
+See details ThirdParty/Lua/LICENSE.txt
 
 ## imgui-docking
 Copyright (c) 2014-2024 Omar Cornut
