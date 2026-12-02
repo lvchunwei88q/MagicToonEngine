@@ -16,7 +16,7 @@
 
 **拆分本身是干净的，可以用。** 代码总量守恒、公共头零改动、没有跨编译单元的全局可变状态、定制点全部保留、干净重建与冒烟测试均通过。
 
-四阶段的计划项全部完成：21 个实现文件（46,898 行）从原来的 4 个上游文件里拆出，新增 4 个私有头承载跨文件声明。构建环境的风险只剩一半：`/showIncludes` 已恢复（`d757c07`），`Build.bat` 也已把代码页钉成 936（P1-1 ✅），所以从 `Build.bat` 走 Ninja 时依赖跟踪正常；但 UTF-8（65001）终端、CI、IDE 外部工具这类绕过 `Build.bat` 的入口仍会静默丢依赖，私有头又会退化成"改了不重编"。
+四阶段的计划项全部完成：21 个实现文件（46,898 行）从原来的 4 个上游文件里拆出，新增 4 个私有头承载跨文件声明。构建环境的风险只剩一半：`/showIncludes` 已恢复（`d757c07`），当时的批处理构建入口也曾把代码页钉成 936（P1-1 ✅），所以该历史配置下 Ninja 依赖跟踪正常；但 UTF-8（65001）终端、CI、IDE 外部工具等使用不一致代码页的入口仍可能静默丢依赖，私有头又会退化成"改了不重编"。该批处理入口现已移除，当前应使用 MagicBuilder。
 
 | 结论                  | 判定                                                       |
 | ------------------- | -------------------------------------------------------- |
@@ -25,10 +25,10 @@
 | 编译与链接               | ✅ 通过：24 个编译单元全量重建成功，0 warning                            |
 | 运行行为                | ✅ 通过：单视口与多视口冒烟测试各 60 帧全部断言通过                             |
 | 跨 TU 状态共享           | ✅ 通过：无跨 TU 全局变量，状态仍集中在 `ImGuiContext` / `GImGui`         |
-| 增量构建可信度             | ✅ 通过（限 `Build.bat` / 936 控制台）：`#deps 142`；UTF-8 终端与 CI 仍会丢依赖（见 P1-1 遗留项） |
+| 增量构建可信度             | ✅ 历史验证通过（限 936 控制台）：`#deps 142`；UTF-8 终端与 CI 仍可能丢依赖（见 P1-1 遗留项） |
 | 后续可维护性              | ✅ 私有头已改为自包含（2026-11-22 修复）；剩余：杂糅头、缺上游映射表                |
 
-**一句话**：拆分质量本身没问题；`Build.bat` 已把代码页钉死（`chcp 936`），剩下的是**给绕过 `Build.bat` 的入口（CI、IDE 外部工具、UTF-8 终端）也补上同一句 `chcp 936`**，并用 `ninja -t deps` 确认 `#deps` 非 0。
+**一句话**：拆分质量本身没问题；历史批处理构建入口曾把代码页钉死（`chcp 936`），该入口现已移除。当前 MagicBuilder 会在配置和构建时复用探测到的代码页，但仍应以当前入口复测 `ninja -t deps`；其他外部入口也必须保证两阶段使用相同代码页。
 
 ***
 
@@ -194,13 +194,13 @@ rules.ninja: msvc_deps_prefix = D7 A2 D2 E2 3A 20 B0 FC BA AC CE C4 BC FE 3A 20 
 cl 实际输出:                     E6 B3 A8 E6 84 8F 3A 20 E5 8C 85 E5 90 AB ...        (UTF-8)
 ```
 
-也就是说：**同一份代码，在 cmd（936）里改私有头会重编，在 UTF-8 终端里则完全不会**。这不是拆分引入的新缺陷，但它让拆分的风险从"1 个耦合点"放大到"4 个耦合点 + 34 条跨文件声明"，所以必须在 `Build.bat` / CI 里把代码页钉死。
+也就是说：**同一份代码，在 cmd（936）里改私有头会重编，在 UTF-8 终端里则完全不会**。这不是拆分引入的新缺陷，但它让拆分的风险从"1 个耦合点"放大到"4 个耦合点 + 34 条跨文件声明"，所以所有构建入口都必须保证 configure/build 使用相同代码页。
 
 ***
 
 ## 5. 问题清单（含修复状态）
 
-### P1-1 依赖跟踪依赖控制台代码页，UTF-8 下失效（✅ `Build.bat` 已修复，2026-11-22；CI / IDE 外部工具待补）
+### P1-1 依赖跟踪依赖控制台代码页，UTF-8 下失效（旧批处理入口曾缓解，2026-11-22；CI / IDE 外部工具待补）
 
 * **现状**：`common.cmake:8-9` 的 `/showIncludes` 剥离已在 `d757c07` 中注释掉，编译命令重新带上该开关；受影响面为 `Internal/*.h` 与全部 `Private/*.cpp`
 
@@ -214,13 +214,13 @@ cl 实际输出:                     E6 B3 A8 E6 84 8F 3A 20 E5 8C 85 E5 90 AB .
 
 * **修法**（二选一，推荐第 1 条）：
 
-  1. 在所有构建入口（`Build.bat`、CI、脚本）显式 `chcp 936`，并保证 configure 与 build 用同一代码页（`Build.bat` 已落地，见下方修复记录）；
+  1. 在所有构建入口（MagicBuilder、CI、其他脚本）显式保证 configure 与 build 使用同一代码页；
   2. 让 cl 输出 ASCII 前缀（安装英文语言包 / `VSLANG=1033`；本机实测 `VSLANG` 不生效），使 `msvc_deps_prefix` 与输出编码无关。
 
 * **验收**：在目标环境下 `ninja -t deps ...imgui.cpp.obj` 显示 `#deps 142`；改动 `imgui_core_private.h` 后重新构建能看到 `Building CXX ... imgui.cpp.obj`。
 
-* **修复记录（2026-11-22）**：`Build.bat` 在 `@echo off` / `setlocal` 之后、任何 `cmake` 调用之前插入 `chcp 936 >nul`，让 configure 与 build 共用同一代码页（脚本只保留 Ninja 一条路径，configure 与 build 都在同一个控制台里跑）。验收：`chcp 936` 下 `Build.bat Debug` 端到端 → 退出码 0、`compile_commands.json` 正常导出与复制、0 error / 0 warning；`ninja -t deps` 中 `imgui.cpp.obj` `#deps 142`、`imgui_widgets_color.cpp.obj` `#deps 124`；单视口 / 多视口冒烟测试均 `SMOKE TEST PASSED`。
-  * 遗留：`Build.bat` 只走 Ninja（MSBuild 分支已移除，`:vs_build` / `out\VS_%CONFIG%` 不再使用），并支持 `Build.bat Debug|Release` 免交互调用；CI、IDE 外部工具、直接敲 `cmake --build`、以及 `chcp 65001` 的终端仍需各自加 `chcp 936`。
+* **历史修复记录（2026-11-22）**：当时的批处理构建入口在 `@echo off` / `setlocal` 之后、任何 `cmake` 调用之前插入 `chcp 936 >nul`，让 configure 与 build 共用同一代码页。验收：936 代码页下端到端构建退出码 0、`compile_commands.json` 正常导出与复制、0 error / 0 warning；`ninja -t deps` 中 `imgui.cpp.obj` `#deps 142`、`imgui_widgets_color.cpp.obj` `#deps 124`；单视口 / 多视口冒烟测试均 `SMOKE TEST PASSED`。旧批处理入口已移除；当前 MagicBuilder 探测代码页并使 configure/build 使用相同值，仍需单独复测依赖跟踪。
+  * 遗留：CI、IDE 外部工具、直接敲 `cmake --build`、以及 configure/build 代码页不一致的终端仍需自行保证代码页一致。
 
 > 建议把这一条排在所有 ImGui 后续改造之前，因为后面任何"改私有头 → 验证"的动作都会踩它。
 
@@ -398,7 +398,7 @@ add_test(NAME ImGuiSmokeTest COMMAND ImGuiSmokeTest --frames 60 --no-vsync)
 
 | 顺序 | 事项                                                    | 理由                                    |
 | -- | ----------------------------------------------------- | ------------------------------------- |
-| 1  | ~~在 `Build.bat` 固定 `chcp 936`~~ ✅ 已完成（2026-11-22）；CI / IDE 外部工具待补 | `Build.bat` 已在 `setlocal` 后 `chcp 936`，`#deps 142` 验收通过；其余入口（CI、IDE 外部工具、手敲 `cmake --build`）仍需各自固定代码页 |
+| 1  | ~~旧批处理入口固定代码页~~ ✅ 历史修复（2026-11-22）；CI / IDE 外部工具待补 | 旧入口曾在 `setlocal` 后固定代码页，`#deps 142` 验收通过；该入口现已移除，MagicBuilder 当前仍需补依赖图实测 |
 | 2  | ~~私有头自包含~~ ✅ 已完成（2026-11-22）   | 4 个头均可单独编译，包含顺序这条隐性规则已消除          |
 | 3  | ~~`GDefaultRgbaColorMarkers` 改 `inline constexpr`~~ ✅ 已完成（2026-11-22） | 消除每个 TU 一份副本，未来不会出现两份状态分叉 |
 | 4  | 拆 `imgui_core_private.h`（按域）                          | 趁声明只有 30 条时拆，越晚越难                     |
@@ -417,8 +417,8 @@ git log --oneline b4e0c91..HEAD
 # 代码量对比
 git show b4e0c91:Engine/ThirdParty/IMGUI/Private/imgui.cpp > /tmp/old.cpp && wc -l /tmp/old.cpp
 
-# 干净重建（先进入 VS x64 环境，脚本内已固定 936 代码页）
-Build.bat Debug
+# 当前干净重建（启动器会准备 VS x64 环境并运行 MagicBuilder）
+RunMagicBuilder.bat --config Debug
 # 等价的单目标命令
 cmake --build out\Ninja_Debug --target IMGUI
 

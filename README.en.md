@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | [English](README.en.md)
 
-MagicToonEngine is a C++-based cartoon rendering validation engine focused on rendering prototype development and visual verification. The project is organized with CMake; the included `Build.bat` builds with Ninja, and Visual Studio / MSBuild projects can also be generated manually.
+MagicToonEngine is a C++-based cartoon rendering validation engine focused on rendering prototype development and visual verification. The project is organized with CMake; use `RunMagicBuilder.bat` (Windows) or `RunMagicBuilder.sh` (Linux) for environment checks and builds, or generate Visual Studio / MSBuild projects manually.
 
 Windows 10/11 x64 (MSVC) and Linux (GCC) builds are supported. macOS, Android, iOS, and other platforms are not currently supported.
 
@@ -65,33 +65,30 @@ Or update it with the repository script:
 
 ## Build
 
-Run the build script from the repository root:
+Run the launcher from the repository root. It prepares the x64 MSVC environment and starts MagicBuilder:
 
 ```powershell
-.\Build.bat
+.\RunMagicBuilder.bat
 ```
 
-The script uses the Ninja generator and prompts for a build configuration:
-
-1. `1` for Debug
-2. `2` for Release
-
-You can also pass the configuration as an argument to skip the prompt:
+Choose a configuration, set parallel jobs, or configure without compiling:
 
 ```powershell
-.\Build.bat Debug
-.\Build.bat Release
+.\RunMagicBuilder.bat --config Debug
+.\RunMagicBuilder.bat --config Release
+.\RunMagicBuilder.bat --jobs 8
+.\RunMagicBuilder.bat --configure-only
 ```
 
-The script configures and builds in the corresponding `out\Ninja_Debug` or `out\Ninja_Release` directory and places outputs in the matching `Binary` directory. It generates `compile_commands.json` and copies it to `out\compile_commands.json` for IDE tools such as clangd; each run updates that file for the selected configuration. To perform a clean rebuild, delete the corresponding Ninja build directory.
+MagicBuilder uses Ninja to configure and build in the corresponding `out\Ninja_Debug` or `out\Ninja_Release` directory and places outputs in the matching `Binary` directory. It generates `compile_commands.json` and copies it to `out\compile_commands.json` for IDE tools such as clangd; each run updates that file for the selected configuration. To perform a clean rebuild, delete the corresponding Ninja build directory.
 
-The script switches the console code page to 936 and runs CMake configuration and Ninja in the same invocation. MSVC/Ninja header dependency tracking requires the encoding of CMake's recorded dependency prefix to match `cl` output; a mismatch can prevent Ninja from recognizing header dependencies and rebuilding after header changes.
+On Windows, the build stage detects the current console code page and runs CMake configuration and Ninja under the same code page. MSVC/Ninja header dependency tracking requires the encoding of CMake's recorded dependency prefix to match `cl` output; a mismatch can prevent Ninja from recognizing header dependencies and rebuilding after header changes.
 
 Before running MagicCodegenTool, CMake copies the compilation database from the active build directory to `out\engine_codegen_generate\engine_generate_info\engine_compile_commands.buildmeta`. The tool locates this copy from `--generate-dir` and the filename defined in `MagicConfig.h`; it does not read `out\compile_commands.json` copied for IDE tooling. CMake's Ninja/Makefile generators provide the compilation database. Other outputs are written to the same `engine_generate_info` directory: one `.ast` syntax tree per target header containing `MCLASS(...)`, plus `engine_class_info.log` describing classes, functions, access levels, and members annotated with `MMEMBER(...)`. On Clang or marker-parsing errors, MagicCodegenTool continues checking independent headers/classes, reports the collected diagnostics, and then stops before stages that depend on the failed stage. When writing generated headers, it attempts the other files and reports all write failures.
 
 ### Building with MagicBuilder
 
-MagicBuilder includes the build stage: once the environment checks pass it configures and compiles immediately, using the same build directory, output directory, and `compile_commands.json` location as `Build.bat`:
+MagicBuilder includes the build stage: once the environment checks pass it configures and compiles immediately:
 
 ```powershell
 .\RunMagicBuilder.bat                         # check, then build Debug
@@ -145,7 +142,8 @@ Engine/ThirdParty/       # Third-party dependencies (for example Lua, IMGUI, SPI
 Binary/                  # Build output directory
 out/                     # CMake generation directory
 CMakeLists.txt           # Top-level CMake entry point
-Build.bat                # One-click build script
+RunMagicBuilder.bat      # Windows environment-check and build entry point
+RunMagicBuilder.sh       # Linux environment-check and build entry point
 Update.bat               # Update source code and LFS dependencies
 ```
 

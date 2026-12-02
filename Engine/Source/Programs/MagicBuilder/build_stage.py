@@ -1,11 +1,11 @@
 """Configure and build stage for the MagicToonEngine pipeline.
 
 The stage owns two external steps: the CMake configure and the Ninja build. It
-reuses the directory layout of `Build.bat` (`out/Ninja_<Config>`) so both entry
-points share artifacts instead of producing parallel build trees, and it pins
-the console code page on Windows: CMake records the localized MSVC include
-prefix at configure time and Ninja compares that text byte-for-byte at build
-time, so configure and build must run under the same code page.
+uses the `out/Ninja_<Config>` directory layout to share artifacts between
+configurations of this entry point, and it pins the console code page on
+Windows: CMake records the localized MSVC include prefix at configure time
+and Ninja compares that text byte-for-byte at build time, so configure and
+build must run under the same code page.
 """
 
 from __future__ import annotations

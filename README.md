@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | [English](README.en.md)
 
-MagicToonEngine 是一个基于 C++ 的卡通渲染验证引擎，主要用于渲染效果原型开发与可视化验证。项目采用 CMake 组织模块；仓库自带的 `Build.bat` 使用 Ninja 构建，也可以手动使用 Visual Studio / MSBuild 生成项目。
+MagicToonEngine 是一个基于 C++ 的卡通渲染验证引擎，主要用于渲染效果原型开发与可视化验证。项目采用 CMake 组织模块；使用仓库根目录的 `RunMagicBuilder.bat`（Windows）或 `RunMagicBuilder.sh`（Linux）进行环境检测和构建，也可以手动使用 Visual Studio / MSBuild 生成项目。
 
 支持 Windows 10/11 x64（MSVC）和 Linux（GCC）构建。macOS、Android、iOS 等平台当前不受支持。
 
@@ -65,33 +65,30 @@ git lfs pull
 
 ## 构建
 
-在仓库根目录执行：
+在仓库根目录执行以下命令，启动器会准备 Windows x64 MSVC 环境并运行 MagicBuilder：
 
 ```powershell
-.\Build.bat
+\RunMagicBuilder.bat
 ```
 
-脚本使用 Ninja 生成器，并会询问构建配置：
-
-1. `1` 使用 Debug
-2. `2` 使用 Release
-
-也可以将配置作为参数传入，跳过配置选择：
+可指定配置、并行任务数或仅配置：
 
 ```powershell
-.\Build.bat Debug
-.\Build.bat Release
+.\RunMagicBuilder.bat --config Debug
+.\RunMagicBuilder.bat --config Release
+.\RunMagicBuilder.bat --jobs 8
+.\RunMagicBuilder.bat --configure-only
 ```
 
-脚本会在对应的 `out\Ninja_Debug` 或 `out\Ninja_Release` 目录中配置和构建，并将产物输出到对应的 `Binary` 目录。它会生成 `compile_commands.json`，并复制到 `out\compile_commands.json` 供 clangd 等 IDE 工具使用；每次运行都会用当前配置更新该文件。需要完全重新构建时，可删除对应的 Ninja 构建目录。
+MagicBuilder 使用 Ninja，在对应的 `out\Ninja_Debug` 或 `out\Ninja_Release` 目录中配置和构建，并将产物输出到对应的 `Binary` 目录。它会生成 `compile_commands.json`，并复制到 `out\compile_commands.json` 供 clangd 等 IDE 工具使用；每次运行都会用当前配置更新该文件。需要完全重新构建时，可删除对应的 Ninja 构建目录。
 
-脚本会将控制台代码页切换为 936，并在同一次运行中完成 CMake 配置和 Ninja 构建。MSVC/Ninja 的头文件依赖跟踪要求 CMake 记录的依赖前缀与 `cl` 输出的编码一致；如果代码页不一致，Ninja 可能无法识别头文件依赖，导致修改头文件后未触发重新编译。
+Windows 构建阶段会探测当前控制台代码页，并让 CMake 配置与 Ninja 构建在同一代码页下执行。MSVC/Ninja 的头文件依赖跟踪要求 CMake 记录的依赖前缀与 `cl` 输出的编码一致；如果代码页不一致，Ninja 可能无法识别头文件依赖，导致修改头文件后未触发重新编译。
 
 `MagicCodegenTool` 使用 CMake 在运行前从当前构建目录生成的编译数据库副本 `out\engine_codegen_generate\engine_generate_info\engine_compile_commands.buildmeta` 解析头文件；工具根据 `--generate-dir` 和 `MagicConfig.h` 中定义的文件名定位该副本，不会读取供 IDE 使用的 `out\compile_commands.json`。此解析数据库由 CMake 的 Ninja/Makefile 生成器提供。解析结果还包括每个含 `MCLASS(...)` 的目标头文件对应的 `.ast` 语法树，以及记录类、函数、访问级别和 `MMEMBER(...)` 成员变量的 `engine_class_info.log`。遇到 Clang 或标记解析错误时，MagicCodegenTool 会继续检查其他独立头文件/类，汇总诊断后再停止依赖该阶段结果的后续阶段；写生成头文件时也会尝试其他文件，并汇总所有写入错误。
 
 ### 使用 MagicBuilder 构建
 
-MagicBuilder 自带构建阶段，环境检测全部通过后直接进入配置与编译，构建目录、产物目录和 `compile_commands.json` 的位置与 `Build.bat` 完全一致：
+MagicBuilder 自带构建阶段，环境检测全部通过后直接进入配置与编译：
 
 ```powershell
 .\RunMagicBuilder.bat                         # 检测环境并构建 Debug
@@ -145,7 +142,8 @@ Engine/ThirdParty/       # 第三方依赖（如 Lua、IMGUI、SPIRV-Cross 等�
 Binary/                  # 构建输出目录
 out/                     # CMake 生成目录
 CMakeLists.txt           # 顶层 CMake 项目入口
-Build.bat                # 一键构建脚本
+RunMagicBuilder.bat      # Windows 环境检测与构建入口
+RunMagicBuilder.sh       # Linux 环境检测与构建入口
 Update.bat               # 更新源码和 LFS 依赖
 ```
 
