@@ -43,14 +43,6 @@ echo Error: Could not find vcvars64.bat or vcvarsall.bat under "%VSINSTALLDIR%".
 exit /b 1
 
 :msvc_ready
-if not defined VSCMD_ARG_TGT_ARCH (
-    where cl >nul 2>nul
-    if errorlevel 1 (
-        echo Error: MSVC environment initialization did not provide cl.exe.
-        exit /b 1
-    )
-)
-
 cd /d "%PROJECT_ROOT%"
 py -3 --version >nul 2>nul
 if not errorlevel 1 goto :run_with_py
