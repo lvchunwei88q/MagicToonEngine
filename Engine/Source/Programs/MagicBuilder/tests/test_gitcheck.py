@@ -5,10 +5,6 @@ by substituting `shutil.which` and `subprocess` inside `envcheck.gitcheck`: git
 missing, git without Git LFS, git with a Git LFS helper that cannot run, and a
 working pair. Nothing here reads the machine's real toolchain, so the suite gives
 the same answer in a bare container and on a fully set-up workstation.
-
-Run from `Engine/Source/Programs/MagicBuilder`:
-
-    python -m unittest discover -s tests -v
 """
 
 from __future__ import annotations
