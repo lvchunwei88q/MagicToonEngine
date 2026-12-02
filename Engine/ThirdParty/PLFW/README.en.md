@@ -149,10 +149,11 @@ on systems without a window system.
     clients place windows); assertions on the clipboard are skipped when the backend
     reports it unavailable, or when a Wayland window has no focus and therefore no
     clipboard data offer.
-- Docs: `docs/` holds 5 Chinese guides (overview, window and monitor, input, build and
-  linking, source tree and internals), all rewritten for the current capabilities and
-  readable as plain Markdown; there is no Doxygen setup and no HTML is generated at
-  build time.
+- Docs: `docs/` contains the five Chinese guides, with English versions under
+  [`docs/en/`](docs/en/): [overview](docs/en/intro.md), [windows and monitors](docs/en/window.md),
+  [input](docs/en/input.md), [building and linking](docs/en/build.md), and
+  [source tree and internals](docs/en/internal.md). They are readable as plain Markdown;
+  there is no Doxygen setup and no HTML is generated at build time.
 
 ### Semantic changes (read before migrating)
 
