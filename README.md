@@ -28,15 +28,15 @@ MagicToonEngine 是一个基于 C++ 的卡通渲染验证引擎，主要用于�
 环境检测流水线检查 Python、Git、Git LFS、CMake、Ninja 与编译器；全部通过后会继续执行构建：
 
 ```powershell
-py -3 Engine\Source\Programs\MagicBuilder\main.py
+.\RunMagicBuilder.bat
 ```
 
 使用 `--print-envcheck-json` 可输出供 CI 或脚本消费的 JSON；`--no-color` 可禁用 ANSI 颜色。
 
-Linux 使用 Python 3 直接运行：
+Linux 使用启动脚本直接运行：
 
 ```bash
-python3 Engine/Source/Programs/MagicBuilder/main.py
+bash RunMagicBuilder.sh
 ```
 
 ## 获取源码
@@ -94,21 +94,21 @@ git lfs pull
 MagicBuilder 自带构建阶段，环境检测全部通过后直接进入配置与编译，构建目录、产物目录和 `compile_commands.json` 的位置与 `Build.bat` 完全一致：
 
 ```powershell
-py -3 Engine\Source\Programs\MagicBuilder\main.py                  # 检测环境并构建 Debug
-py -3 Engine\Source\Programs\MagicBuilder\main.py --config Release
-py -3 Engine\Source\Programs\MagicBuilder\main.py --configure-only  # 只配置，不编译
-py -3 Engine\Source\Programs\MagicBuilder\main.py --jobs 8          # 指定并行任务数
-py -3 Engine\Source\Programs\MagicBuilder\main.py --dry-run         # 只打印将执行的命令
+.\RunMagicBuilder.bat                         # 检测环境并构建 Debug
+.\RunMagicBuilder.bat --config Release
+.\RunMagicBuilder.bat --configure-only       # 只配置，不编译
+.\RunMagicBuilder.bat --jobs 8               # 指定并行任务数
+.\RunMagicBuilder.bat --dry-run              # 只打印将执行的命令
 ```
 
-环境检测未通过时流水线在该阶段停止，不会进入构建；`--print-envcheck-json` 只输出 JSON，也不进入构建。Windows 上仍需在已加载 MSVC 环境的命令行中运行（如“x64 Native Tools Command Prompt for VS”），MagicBuilder 只读取调用者的环境，不会自行加载 vcvars。
+环境检测未通过时流水线在该阶段停止，不会进入构建；`--print-envcheck-json` 只输出 JSON，也不进入构建。要让启动脚本自动准备 Windows 的 x64 MSVC 环境，使用仓库根目录的 `RunMagicBuilder.bat`；它通过 Visual Studio Installer 的 `vswhere` 定位并调用 `vcvars64.bat`，再运行 Python 启动器。Linux 使用 `RunMagicBuilder.sh`，直接运行 Python 启动器。命令行参数会原样传递给 MagicBuilder。
 
 Linux 上使用 GCC，无需 MSVC 环境：
 
 ```bash
-python3 Engine/Source/Programs/MagicBuilder/main.py
-python3 Engine/Source/Programs/MagicBuilder/main.py --config Release
-python3 Engine/Source/Programs/MagicBuilder/main.py --configure-only
+bash RunMagicBuilder.sh
+bash RunMagicBuilder.sh --config Release
+bash RunMagicBuilder.sh --configure-only
 ```
 
 Windows 下构建阶段会探测当前控制台代码页（探测失败时回退到系统 ANSI 代码页），并让 CMake 配置与 Ninja 构建在同一代码页下执行，避免 MSVC 依赖前缀的编码不一致导致头文件依赖失效。

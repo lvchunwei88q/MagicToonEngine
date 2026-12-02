@@ -28,15 +28,15 @@ Windows 10/11 x64 (MSVC) and Linux (GCC) builds are supported. macOS, Android, i
 The environment-check pipeline verifies Python, Git, Git LFS, CMake, Ninja, and the compiler; when every check passes it continues into the build:
 
 ```powershell
-py -3 Engine\Source\Programs\MagicBuilder\main.py
+.\RunMagicBuilder.bat
 ```
 
 Use `--print-envcheck-json` to produce JSON for CI or scripts, or `--no-color` to disable ANSI colors.
 
-On Linux, run Python 3 directly:
+On Linux, run the launcher script directly:
 
 ```bash
-python3 Engine/Source/Programs/MagicBuilder/main.py
+bash RunMagicBuilder.sh
 ```
 
 ## Get the Source Code
@@ -94,21 +94,21 @@ Before running MagicCodegenTool, CMake copies the compilation database from the 
 MagicBuilder includes the build stage: once the environment checks pass it configures and compiles immediately, using the same build directory, output directory, and `compile_commands.json` location as `Build.bat`:
 
 ```powershell
-py -3 Engine\Source\Programs\MagicBuilder\main.py                  # check, then build Debug
-py -3 Engine\Source\Programs\MagicBuilder\main.py --config Release
-py -3 Engine\Source\Programs\MagicBuilder\main.py --configure-only  # configure without compiling
-py -3 Engine\Source\Programs\MagicBuilder\main.py --jobs 8          # set the number of parallel jobs
-py -3 Engine\Source\Programs\MagicBuilder\main.py --dry-run         # print the commands only
+.\RunMagicBuilder.bat                         # check, then build Debug
+.\RunMagicBuilder.bat --config Release
+.\RunMagicBuilder.bat --configure-only       # configure without compiling
+.\RunMagicBuilder.bat --jobs 8               # set the number of parallel jobs
+.\RunMagicBuilder.bat --dry-run              # print the commands only
 ```
 
-A failing check stops the pipeline at that stage, so no build runs; `--print-envcheck-json` emits JSON only and also skips the build. On Windows it still has to run from a shell that already has the MSVC environment loaded (for example "x64 Native Tools Command Prompt for VS"), because MagicBuilder only reads the caller's environment and never loads vcvars itself.
+A failing check stops the pipeline at that stage, so no build runs; `--print-envcheck-json` emits JSON only and also skips the build. To have the launcher prepare the x64 MSVC environment automatically on Windows, use `RunMagicBuilder.bat` from the repository root. It locates Visual Studio with `vswhere`, calls `vcvars64.bat`, and then runs the Python launcher. On Linux, `RunMagicBuilder.sh` directly starts the Python launcher. Arguments are forwarded to MagicBuilder.
 
 On Linux, MagicBuilder uses GCC and does not require an MSVC environment:
 
 ```bash
-python3 Engine/Source/Programs/MagicBuilder/main.py
-python3 Engine/Source/Programs/MagicBuilder/main.py --config Release
-python3 Engine/Source/Programs/MagicBuilder/main.py --configure-only
+bash RunMagicBuilder.sh
+bash RunMagicBuilder.sh --config Release
+bash RunMagicBuilder.sh --configure-only
 ```
 
 On Windows the build stage also probes the current console code page (falling back to the system ANSI code page) and runs both the CMake configure and the Ninja build under it, so an encoding mismatch can no longer break MSVC header dependency tracking.
