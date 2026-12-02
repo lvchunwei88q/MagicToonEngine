@@ -13,6 +13,7 @@ from envcheck.model import Status
 
 class CompilerCheckTests(unittest.TestCase):
     def test_unsupported_platform_is_rejected_without_compiler_probe(self) -> None:
+        """A platform that is neither Windows nor Linux is rejected before any probe."""
         with (
             patch("envcheck.compilercheck.sys.platform", "darwin"),
             patch("envcheck.compilercheck.shutil.which") as find_compiler,
@@ -26,6 +27,7 @@ class CompilerCheckTests(unittest.TestCase):
         run_compiler.assert_not_called()
 
     def test_linux_accepts_gcc_and_rejects_clang_or_old_gcc(self) -> None:
+        """Linux accepts GCC at or above the floor and rejects Clang and old GCC."""
         cases = (
             ("g++ (Ubuntu 13.3.0-6ubuntu2~24.04) 13.3.0", Status.OK, "gcc"),
             ("Ubuntu clang version 18.1.3 (1ubuntu1)", Status.FAIL, "clang"),
@@ -51,6 +53,7 @@ class CompilerCheckTests(unittest.TestCase):
                 self.assertEqual(result.data["family"], expected_family)
 
     def test_msvc_requires_detectable_x64_target(self) -> None:
+        """MSVC must report an x64 target; x86, ARM64 and no target are rejected."""
         cases = (
             ("for x64", Status.OK),
             ("for x86", Status.FAIL),
