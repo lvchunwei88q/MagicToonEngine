@@ -21,11 +21,19 @@ target_include_directories(MagicCodegenTool
 target_link_libraries(MagicCodegenTool PRIVATE Core)
 
 set(LIBCLANG_ROOT "${PROJECT_SOURCE_DIR}/Engine/ThirdParty/libclang")
-set(LIBCLANG_LIBRARY "${LIBCLANG_ROOT}/libclang.lib")
-set(LIBCLANG_RUNTIME "${LIBCLANG_ROOT}/libclang.dll")
+if(WIN32)
+    set(LIBCLANG_PLATFORM_DIR "${LIBCLANG_ROOT}/lib/win64")
+    set(LIBCLANG_LIBRARY "${LIBCLANG_PLATFORM_DIR}/libclang.lib")
+    set(LIBCLANG_RUNTIME "${LIBCLANG_PLATFORM_DIR}/libclang.dll")
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(LIBCLANG_PLATFORM_DIR "${LIBCLANG_ROOT}/lib/linux")
+    set(LIBCLANG_LIBRARY "${LIBCLANG_PLATFORM_DIR}/libclang.so")
+    set(LIBCLANG_RUNTIME "${LIBCLANG_LIBRARY}")
+else()
+    message(FATAL_ERROR "MagicCodegenTool does not support ${CMAKE_SYSTEM_NAME}")
+endif()
 if(NOT EXISTS "${LIBCLANG_LIBRARY}" OR NOT EXISTS "${LIBCLANG_RUNTIME}")
-    message(FATAL_ERROR
-        "MagicCodegenTool requires libclang.lib and libclang.dll in ${LIBCLANG_ROOT}")
+    message(FATAL_ERROR "MagicCodegenTool requires libclang in ${LIBCLANG_PLATFORM_DIR}")
 endif()
 
 # Add libclang library
