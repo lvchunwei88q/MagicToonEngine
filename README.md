@@ -106,10 +106,14 @@ MagicBuilder 自带构建阶段，环境检测全部通过后直接进入配置�
 Linux 上使用 GCC，无需 MSVC 环境：
 
 ```bash
-bash RunMagicBuilder.sh
+bash RunMagicBuilder.sh                         # 检测环境并构建 Debug
 bash RunMagicBuilder.sh --config Release
-bash RunMagicBuilder.sh --configure-only
+bash RunMagicBuilder.sh --configure-only       # 只配置，不编译
+bash RunMagicBuilder.sh --jobs 8               # 指定并行任务数
+bash RunMagicBuilder.sh --dry-run              # 只打印将执行的命令
 ```
+
+Linux 与 Windows 使用同一组 MagicBuilder 参数；`--print-envcheck-json` 和 `--no-color` 等环境检测参数也可直接传入启动脚本。
 
 Windows 下构建阶段会探测当前控制台代码页（探测失败时回退到系统 ANSI 代码页），并让 CMake 配置与 Ninja 构建在同一代码页下执行，避免 MSVC 依赖前缀的编码不一致导致头文件依赖失效。
 

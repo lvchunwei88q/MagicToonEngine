@@ -106,10 +106,14 @@ A failing check stops the pipeline at that stage, so no build runs; `--print-env
 On Linux, MagicBuilder uses GCC and does not require an MSVC environment:
 
 ```bash
-bash RunMagicBuilder.sh
+bash RunMagicBuilder.sh                         # check, then build Debug
 bash RunMagicBuilder.sh --config Release
-bash RunMagicBuilder.sh --configure-only
+bash RunMagicBuilder.sh --configure-only       # configure without compiling
+bash RunMagicBuilder.sh --jobs 8               # set the number of parallel jobs
+bash RunMagicBuilder.sh --dry-run              # print the commands only
 ```
+
+Linux and Windows use the same MagicBuilder options. Environment-check options such as `--print-envcheck-json` and `--no-color` can also be passed to either launcher.
 
 On Windows the build stage also probes the current console code page (falling back to the system ANSI code page) and runs both the CMake configure and the Ninja build under it, so an encoding mismatch can no longer break MSVC header dependency tracking.
 
