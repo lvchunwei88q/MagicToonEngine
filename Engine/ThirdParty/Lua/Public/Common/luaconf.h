@@ -277,11 +277,27 @@
 
 /*
 * Set up module API for Lua
+**
+** `__declspec` only exists for PE targets, so it must stay behind a Windows
+** guard: GCC on Linux reads `__declspec(dllexport)` as the K&R header of a
+** function called `__declspec`, and everything up to the next `{` becomes its
+** parameter list.
+**
+** ELF spells the same intent as a visibility attribute. `extern` is still
+** required because this macro also marks variable declarations such as
+** `lua_ident`, which would otherwise become tentative definitions in every
+** translation unit that includes lua.h.
 */
-#ifdef LUA_EXPORTS
-#define LUA_API __declspec(dllexport)
+#if defined(_WIN32)
+    #ifdef LUA_EXPORTS
+        #define LUA_API __declspec(dllexport)
+    #else
+        #define LUA_API __declspec(dllimport)
+    #endif
+#elif defined(__GNUC__) && __GNUC__ >= 4
+    #define LUA_API __attribute__((visibility("default")))
 #else
-#define LUA_API __declspec(dllimport)
+    #define LUA_API extern
 #endif
 
 /*
