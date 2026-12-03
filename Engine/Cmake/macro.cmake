@@ -33,19 +33,19 @@ endmacro()
 macro(RuntimeModule)
     add_subdirectory("Engine/Source/Runtime/${ARGV}")
     add_dependencies(${ARGV} ${MAGIC_CODEGEN_TOOL_RUN})
-    list(APPEND GENERATE_HEADER_LINKPATH ${ARGV})
+    set_property(GLOBAL APPEND PROPERTY MAGIC_CODEGEN_TARGETS ${ARGV})
 endmacro()
 
 macro(ProgramModule)
     add_subdirectory("Engine/Source/Programs/${ARGV}")
     add_dependencies(${ARGV} ${MAGIC_CODEGEN_TOOL_RUN})
-    list(APPEND GENERATE_HEADER_LINKPATH ${ARGV})
+    set_property(GLOBAL APPEND PROPERTY MAGIC_CODEGEN_TARGETS ${ARGV})
 endmacro()
 
 macro(EditorModule)
     add_subdirectory("Engine/Source/Editor/${ARGV}")
     add_dependencies(${ARGV} ${MAGIC_CODEGEN_TOOL_RUN})
-    list(APPEND GENERATE_HEADER_LINKPATH ${ARGV})
+    set_property(GLOBAL APPEND PROPERTY MAGIC_CODEGEN_TARGETS ${ARGV})
 endmacro()
 
 # ================================================ Cmake Utilities ================================================
@@ -129,7 +129,8 @@ endmacro()
 
 # =============================================== MagicCodegenTool ===============================================
 function(apply_codegen_generate_path)
-    foreach(module ${GENERATE_HEADER_LINKPATH})
+    get_property(MAGIC_CODEGEN_TARGETS GLOBAL PROPERTY MAGIC_CODEGEN_TARGETS)
+    foreach(module IN LISTS MAGIC_CODEGEN_TARGETS)
         message(STATUS " This module will use MagicCodegenTool: ${module}")
         # Set the include path for the generated files of this module to the MagicCodegenTool output directory
         target_include_directories(${module} PRIVATE
