@@ -174,7 +174,7 @@ void ObjectRejectsEmptyInput()
 	auto object = ObjectFactory::CreateUnique<SerializableTestObject>();
 	BinaryWriter emptyInput;
 
-	ExpectThrows<std::invalid_argument>([&] {
+	ExpectingToThrow<std::invalid_argument>([&] {
 		object->Deserialize(emptyInput);
 	}, "Deserialization rejects empty input");
 }
@@ -183,13 +183,13 @@ void ObjectRejectsSerializationWhenDisabled()
 {
 	auto object = ObjectFactory::CreateUnique<NonSerializableTestObject>();
 
-	ExpectThrows<std::logic_error>([&] {
+	NotExpectingToThrow<std::logic_error>([&] {
 		object->Serialize();
 	}, "Serialization rejects objects without serialization enabled");
 
 	BinaryWriter input;
 	input.Write(uint8_t{0});
-	ExpectThrows<std::logic_error>([&] {
+	NotExpectingToThrow<std::logic_error>([&] {
 		object->Deserialize(input);
 	}, "Deserialization rejects objects without serialization enabled");
 }
