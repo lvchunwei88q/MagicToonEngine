@@ -16,17 +16,9 @@
 #include <cstdio>
 #include <cstring>
 
-static int errors = 0;
-
-static void check(const char* what, int condition)
-{
-    EXPECT_TRUE(condition, what);
-}
-
 static void errorCallback(int code, const char* description)
 {
-    errors++;
-    fprintf(stderr, "PLFW error 0x%08X: %s\n", (unsigned int) code, description);
+    EXPECT_TRUE(code, description);
 }
 
 static int keyEvents = 0;
@@ -86,36 +78,35 @@ static void PLFWSmokeTest()
     // running platform is whatever could be initialised here, not a fixed one.
     const int platform = plfwGetPlatform();
     printf("active platform backend: %s\n", platformName(platform));
-    check("platform backend is a supported window system backend",
-          platform == PLFW_PLATFORM_WIN32 ||
-          platform == PLFW_PLATFORM_WAYLAND ||
-          platform == PLFW_PLATFORM_NULL);
+    EXPECT_TRUE(platform == PLFW_PLATFORM_WIN32 ||
+                platform == PLFW_PLATFORM_WAYLAND ||
+                platform == PLFW_PLATFORM_NULL,
+                "platform backend is a supported window system backend");
 
-    check("timer value advances",
-          plfwGetTimerValue() > 0 && plfwGetTimerFrequency() > 0);
-    check("time starts near zero", plfwGetTime() >= 0.0);
+    EXPECT_TRUE(plfwGetTimerValue() > 0 && plfwGetTimerFrequency() > 0,
+                "timer value advances");
+    EXPECT_TRUE(plfwGetTime() >= 0.0, "time starts near zero");
 
     int monitorCount = 0;
     PLFWmonitor** monitors = plfwGetMonitors(&monitorCount);
-    check("at least one monitor", monitors != NULL && monitorCount > 0);
+    EXPECT_TRUE(monitors != NULL && monitorCount > 0, "at least one monitor");
     if (monitorCount > 0)
     {
         int xpos, ypos, width, height;
         const PLFWvidmode* mode = plfwGetVideoMode(monitors[0]);
 
-        check("monitor has a name", plfwGetMonitorName(monitors[0]) != NULL);
+        EXPECT_TRUE(plfwGetMonitorName(monitors[0]) != NULL, "monitor has a name");
         plfwGetMonitorWorkarea(monitors[0], &xpos, &ypos, &width, &height);
-        check("monitor work area is non-empty", width > 0 && height > 0);
-        check("video mode is non-empty",
-              mode != NULL && mode->width > 0 && mode->height > 0);
+        EXPECT_TRUE(width > 0 && height > 0, "monitor work area is non-empty");
+        EXPECT_TRUE(mode != NULL && mode->width > 0 && mode->height > 0,
+                    "video mode is non-empty");
     }
 
     // A hidden window keeps the test from flashing anything on screen while
     // still going through the full native window creation path.
     plfwWindowHint(PLFW_VISIBLE, PLFW_FALSE);
     PLFWwindow* window = plfwCreateWindow(320, 240, "smoke", NULL, NULL);
-    check("plfwCreateWindow without any graphics API",
-          window != NULL);
+    EXPECT_TRUE(window != NULL, "plfwCreateWindow without any graphics API");
     if (!window)
     {
         plfwTerminate();
@@ -127,26 +118,26 @@ static void PLFWSmokeTest()
     plfwSetWindowSizeCallback(window, sizeCallback);
     plfwSetFramebufferSizeCallback(window, fbCallback);
 
-    check("share parameter was ignored, window usable", window != NULL);
+    EXPECT_TRUE(window != NULL, "share parameter was ignored, window usable");
 
     int width = 0, height = 0;
     plfwGetWindowSize(window, &width, &height);
-    check("window size is 320x240", width == 320 && height == 240);
+    EXPECT_TRUE(width == 320 && height == 240, "window size is 320x240");
 
     int fbWidth = 0, fbHeight = 0;
     plfwGetFramebufferSize(window, &fbWidth, &fbHeight);
-    check("framebuffer size is reported", fbWidth > 0 && fbHeight > 0);
+    EXPECT_TRUE(fbWidth > 0 && fbHeight > 0, "framebuffer size is reported");
 
     int left = 0, top = 0, right = 0, bottom = 0;
     plfwGetWindowFrameSize(window, &left, &top, &right, &bottom);
-    check("window frame size is reported", left >= 0 && top >= 0);
+    EXPECT_TRUE(left >= 0 && top >= 0, "window frame size is reported");
 
-    check("window is not visible (hint applied)",
-          plfwGetWindowAttrib(window, PLFW_VISIBLE) == PLFW_FALSE);
-    check("window is not iconified",
-          plfwGetWindowAttrib(window, PLFW_ICONIFIED) == PLFW_FALSE);
-    check("window is resizable by default",
-          plfwGetWindowAttrib(window, PLFW_RESIZABLE) == PLFW_TRUE);
+    EXPECT_TRUE(plfwGetWindowAttrib(window, PLFW_VISIBLE) == PLFW_FALSE,
+                "window is not visible (hint applied)");
+    EXPECT_TRUE(plfwGetWindowAttrib(window, PLFW_ICONIFIED) == PLFW_FALSE,
+                "window is not iconified");
+    EXPECT_TRUE(plfwGetWindowAttrib(window, PLFW_RESIZABLE) == PLFW_TRUE,
+                "window is resizable by default");
 
     if (platform == PLFW_PLATFORM_NULL)
     {
@@ -154,22 +145,22 @@ static void PLFWSmokeTest()
     }
     else
     {
-        const int errorsBefore = errors;
+        const int errorsBefore = GetFailedCount();
         double cursorX = 0.0, cursorY = 0.0;
         plfwGetCursorPos(window, &cursorX, &cursorY);
         // The cursor may sit outside the (hidden) window, in which case the
         // client-area position is legitimately negative; what must hold is that
         // the query succeeds without reporting an error and returns real numbers
-        check("cursor position is queryable",
-              errors == errorsBefore &&
-              cursorX > -1.0e6 && cursorX < 1.0e6 &&
-              cursorY > -1.0e6 && cursorY < 1.0e6);
+        EXPECT_TRUE(GetFailedCount() == errorsBefore &&
+                    cursorX > -1.0e6 && cursorX < 1.0e6 &&
+                    cursorY > -1.0e6 && cursorY < 1.0e6,
+                    "cursor position is queryable");
     }
 
-    check("a key is not pressed before any input",
-          plfwGetKey(window, PLFW_KEY_A) == PLFW_RELEASE);
-    check("a mouse button is not pressed before any input",
-          plfwGetMouseButton(window, PLFW_MOUSE_BUTTON_LEFT) == PLFW_RELEASE);
+    EXPECT_TRUE(plfwGetKey(window, PLFW_KEY_A) == PLFW_RELEASE,
+                "a key is not pressed before any input");
+    EXPECT_TRUE(plfwGetMouseButton(window, PLFW_MOUSE_BUTTON_LEFT) == PLFW_RELEASE,
+                "a mouse button is not pressed before any input");
 
     plfwSetWindowTitle(window, "smoke (renamed)");
 
@@ -180,15 +171,16 @@ static void PLFWSmokeTest()
         printf("  skip resize and move checks (Null platform has no window system)\n");
         plfwSetWindowSize(window, 400, 300);
         plfwGetWindowSize(window, &width, &height);
-        check("window size is still queryable after a resize request",
-              width > 0 && height > 0);
+        EXPECT_TRUE(width > 0 && height > 0,
+                    "window size is still queryable after a resize request");
         plfwSetWindowPos(window, 100, 100);
     }
     else
     {
         plfwSetWindowSize(window, 400, 300);
         plfwGetWindowSize(window, &width, &height);
-        check("resize through plfwSetWindowSize applies", width == 400 && height == 300);
+        EXPECT_TRUE(width == 400 && height == 300,
+                    "resize through plfwSetWindowSize applies");
 
         if (platform == PLFW_PLATFORM_WAYLAND)
         {
@@ -202,7 +194,8 @@ static void PLFWSmokeTest()
             plfwSetWindowPos(window, 100, 100);
             int xpos = -1, ypos = -1;
             plfwGetWindowPos(window, &xpos, &ypos);
-            check("move through plfwSetWindowPos applies", xpos == 100 && ypos == 100);
+            EXPECT_TRUE(xpos == 100 && ypos == 100,
+                        "move through plfwSetWindowPos applies");
         }
     }
 
@@ -223,7 +216,7 @@ static void PLFWSmokeTest()
         const char* readBack = plfwGetClipboardString(window);
         if (readBack)
         {
-            check("clipboard round trip", strcmp(readBack, text) == 0);
+            EXPECT_TRUE(strcmp(readBack, text) == 0, "clipboard round trip");
         }
         else
         {
@@ -244,7 +237,7 @@ static void PLFWSmokeTest()
         if (plfwJoystickPresent(jid))
         {
             int axes = 0, buttons = 0, hats = 0;
-            check("connected joystick has a name", plfwGetJoystickName(jid) != NULL);
+            EXPECT_TRUE(plfwGetJoystickName(jid) != NULL, "connected joystick has a name");
             plfwGetJoystickAxes(jid, &axes);
             plfwGetJoystickButtons(jid, &buttons);
             plfwGetJoystickHats(jid, &hats);
@@ -254,10 +247,10 @@ static void PLFWSmokeTest()
         }
     }
     printf("joysticks connected: %d\n", joystickCount);
-    check("joystick enumeration ran without error", PLFW_TRUE);
+    EXPECT_TRUE(PLFW_TRUE, "joystick enumeration ran without error");
 
     int scancode = plfwGetKeyScancode(PLFW_KEY_A);
-    check("key scancode mapping exists", scancode >= 0);
+    EXPECT_TRUE(scancode >= 0, "key scancode mapping exists");
 
     // Asking for a key name must not depend on the compositor having sent a
     // keyboard keymap yet, which never happens on a compositor without a seat
@@ -265,8 +258,8 @@ static void PLFWSmokeTest()
     // unknown then, so the call may legitimately return NULL, but it must not
     // crash on the missing xkb state.
     const char* keyName = plfwGetKeyName(PLFW_KEY_A, scancode);
-    check("key name query works without a keymap",
-          keyName == NULL || keyName[0] != '\0');
+    EXPECT_TRUE(keyName == NULL || keyName[0] != '\0',
+                "key name query works without a keymap");
 
     // Pump the event loop for a few frames: if the message pump or the window
     // procedure is broken this either hangs, crashes or reports errors.
@@ -275,19 +268,19 @@ static void PLFWSmokeTest()
         plfwPollEvents();
         plfwWaitEventsTimeout(0.001);
     }
-    check("event pump survived 30 wake-ups", PLFW_TRUE);
-    check("no spurious close request",
-          plfwWindowShouldClose(window) == PLFW_FALSE);
+    EXPECT_TRUE(PLFW_TRUE, "event pump survived 30 wake-ups");
+    EXPECT_TRUE(plfwWindowShouldClose(window) == PLFW_FALSE,
+                "no spurious close request");
 
     plfwSetWindowShouldClose(window, PLFW_TRUE);
-    check("plfwSetWindowShouldClose is reported",
-          plfwWindowShouldClose(window) == PLFW_TRUE);
+    EXPECT_TRUE(plfwWindowShouldClose(window) == PLFW_TRUE,
+                "plfwSetWindowShouldClose is reported");
 
     plfwDestroyWindow(window);
-    check("window destroyed without error", PLFW_TRUE);
+    EXPECT_TRUE(PLFW_TRUE, "window destroyed without error");
 
     plfwTerminate();
-    check("plfwTerminate completed", PLFW_TRUE);
+    EXPECT_TRUE(PLFW_TRUE, "plfwTerminate completed");
 }
 
 TEST_MAIN(PLFWSmokeTest)
