@@ -71,7 +71,7 @@ git lfs pull
 .\RunMagicBuilder.bat --build
 ```
 
-使用 `--build` 构建完整项目，使用 `--test` 构建并运行测试：
+使用 `--build` 构建完整项目，使用 `--test` 运行已有构建中的测试程序：
 
 ```powershell
 .\RunMagicBuilder.bat --build
@@ -93,21 +93,21 @@ MagicBuilder 始终先检测环境；未指定阶段时只检测。构建和测�
 ```powershell
 .\RunMagicBuilder.bat                          # 只检测环境
 .\RunMagicBuilder.bat --build                  # 检测后构建完整项目
-.\RunMagicBuilder.bat --test                   # 检测后构建并运行测试
+.\RunMagicBuilder.bat --test                   # 检测后运行已有测试程序
 .\RunMagicBuilder.bat --build --test           # 构建完整项目后运行测试
 .\RunMagicBuilder.bat --build --configure-only # 只配置，不编译
 .\RunMagicBuilder.bat --build --jobs 8         # 指定并行任务数
 .\RunMagicBuilder.bat --build --dry-run        # 只打印构建命令
 ```
 
-环境检测未通过时流水线会停止，构建和测试都不会执行。CMake 会在所选构建目录生成 `magicbuilder_test_executables_<Config>.txt`，其中逐行列出该配置下的测试程序路径；`--test` 逐个运行这些程序，每项最多 20 秒并捕获、显示标准输出和错误输出。测试失败或超时不会阻止后续测试运行，但最终会返回失败状态。`--configure-only` 不能与 `--test` 同用；`--print-envcheck-json` 只输出 JSON，不进入构建或测试。Windows 使用 `RunMagicBuilder.bat` 自动准备 x64 MSVC 环境；Linux 使用 `RunMagicBuilder.sh`。命令行参数会原样传递给 MagicBuilder。
+环境检测未通过时流水线会停止，构建和测试都不会执行。配置/构建时，CMake 会在所选构建目录生成 `magicbuilder_test_executables_<Config>.txt`，其中逐行列出该配置下的测试程序路径。`--test` 只读取该清单并逐个运行现有程序，不会调用 CMake；首次运行或源码更新后，先运行 `--build`（或 `--build --test`）。每项测试最多运行 20 秒，并捕获、显示标准输出和错误输出；失败或超时不会阻止后续测试，但最终会返回失败状态。`--print-envcheck-json` 只输出 JSON，不进入构建或测试。Windows 使用 `RunMagicBuilder.bat` 自动准备 x64 MSVC 环境；Linux 使用 `RunMagicBuilder.sh`。
 
 Linux 上使用 GCC，无需 MSVC 环境：
 
 ```bash
 bash RunMagicBuilder.sh                         # 只检测环境
 bash RunMagicBuilder.sh --build                 # 检测后构建完整项目
-bash RunMagicBuilder.sh --test                  # 检测后构建并运行测试
+bash RunMagicBuilder.sh --test                  # 检测后运行已有测试程序
 bash RunMagicBuilder.sh --build --test          # 构建完整项目后运行测试
 bash RunMagicBuilder.sh --build --config Release --jobs 8
 ```

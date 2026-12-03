@@ -25,14 +25,13 @@ class TestStageTests(unittest.TestCase):
                 "first test.exe\nsecond.exe\n",
                 encoding="utf-8",
             )
-            options = Namespace(config="Debug", dry_run=False, jobs=None)
+            options = Namespace(config="Debug", dry_run=False)
             timeout = subprocess.TimeoutExpired(["second.exe"], 20, output=b"partial")
             output = io.StringIO()
 
             with (
                 patch("stage.test_stage.project_root", return_value=root),
                 patch("stage.test_stage.windows_code_page", return_value="65001"),
-                patch("stage.test_stage.stream_command", return_value=0) as stream_command,
                 patch(
                     "stage.test_stage.subprocess.run",
                     side_effect=(
@@ -46,7 +45,6 @@ class TestStageTests(unittest.TestCase):
 
         self.assertIs(status, StageStatus.FAIL)
         self.assertEqual(run.call_count, 2)
-        self.assertIn("MagicBuilderTests", stream_command.call_args_list[1].args[0])
         self.assertEqual(run.call_args_list[0].kwargs["timeout"], 20)
         self.assertEqual(run.call_args_list[1].kwargs["timeout"], 20)
         self.assertIn("Timed out after 20 seconds", output.getvalue())

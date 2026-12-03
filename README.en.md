@@ -71,7 +71,7 @@ Run the launcher from the repository root. It prepares the x64 MSVC environment 
 .\RunMagicBuilder.bat --build
 ```
 
-Use `--build` to build the full project and `--test` to build and run the test suite:
+Use `--build` to build the full project and `--test` to run test programs from an existing build:
 
 ```powershell
 .\RunMagicBuilder.bat --build
@@ -93,21 +93,21 @@ MagicBuilder always checks the environment first; without a stage option, it onl
 ```powershell
 .\RunMagicBuilder.bat                          # environment checks only
 .\RunMagicBuilder.bat --build                  # check, then build the full project
-.\RunMagicBuilder.bat --test                   # check, then build and run tests
+.\RunMagicBuilder.bat --test                   # check, then run existing test programs
 .\RunMagicBuilder.bat --build --test           # build the full project, then run tests
 .\RunMagicBuilder.bat --build --configure-only # configure without compiling
 .\RunMagicBuilder.bat --build --jobs 8         # set the number of parallel jobs
 .\RunMagicBuilder.bat --build --dry-run        # print build commands only
 ```
 
-A failing check stops the pipeline, so neither the build nor tests run. CMake writes `magicbuilder_test_executables_<Config>.txt` in the selected build directory, with one executable path per line for that configuration. `--test` runs each executable sequentially, captures and displays stdout/stderr, and applies a 20-second timeout to each test. A failed or timed-out test does not prevent the remaining tests from running, but the stage returns failure. `--configure-only` cannot be combined with `--test`; `--print-envcheck-json` emits JSON only and skips both stages. The Windows launcher prepares x64 MSVC; Linux uses `RunMagicBuilder.sh`. Arguments are forwarded to MagicBuilder.
+A failing check stops the pipeline, so neither the build nor tests run. During configuration/build, CMake writes `magicbuilder_test_executables_<Config>.txt` in the selected build directory, with one executable path per line. `--test` only reads that list and runs the existing programs; it does not call CMake. Run `--build` first on a fresh checkout or after source changes (or use `--build --test`). Each executable has a 20-second timeout, and stdout/stderr are captured and displayed. Failed or timed-out tests do not prevent remaining tests from running, but the stage returns failure. `--print-envcheck-json` emits JSON only and skips both stages. The Windows launcher prepares x64 MSVC; Linux uses `RunMagicBuilder.sh`.
 
 On Linux, MagicBuilder uses GCC and does not require an MSVC environment:
 
 ```bash
 bash RunMagicBuilder.sh                         # environment checks only
 bash RunMagicBuilder.sh --build                 # check, then build the full project
-bash RunMagicBuilder.sh --test                  # check, then build and run tests
+bash RunMagicBuilder.sh --test                  # check, then run existing test programs
 bash RunMagicBuilder.sh --build --test          # build the full project, then run tests
 bash RunMagicBuilder.sh --build --config Release --jobs 8
 ```

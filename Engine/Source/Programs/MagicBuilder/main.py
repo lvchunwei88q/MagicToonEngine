@@ -20,7 +20,7 @@ def build_parser():
     )
     parser.add_argument("--no-color", action="store_true", help="Disable ANSI colors")
     parser.add_argument("--build", action="store_true", help="Configure and build the full project")
-    parser.add_argument("--test", action="store_true", help="Build and run the test suite")
+    parser.add_argument("--test", action="store_true", help="Run tests from the existing build")
     parser.add_argument(
         "--configure-only",
         action="store_true",
