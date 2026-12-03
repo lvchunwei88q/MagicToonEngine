@@ -8,7 +8,7 @@ add_library(ufbx STATIC
     ${ufbx_HEADERS}
 )
 
-# 指定语言为 C
+# Specify language as C
 set_source_files_properties(ufbx PROPERTIES LANGUAGE C)
 
 target_compile_definitions(ufbx PRIVATE UFBX_REAL_IMPLEMENTATION)
