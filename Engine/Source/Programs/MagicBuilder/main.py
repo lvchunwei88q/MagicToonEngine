@@ -3,11 +3,11 @@
 import argparse
 
 # ========================================================  environment_stage
-from environment_stage import add_arguments as add_environment_arguments
-from environment_stage import run_environment_stage
+from stage.environment_stage import add_arguments as add_environment_arguments
+from stage.environment_stage import run_environment_stage
 # ========================================================  build_stage
-from build_stage import add_arguments as add_build_arguments
-from build_stage import run_build_stage
+from stage.build_stage import add_arguments as add_build_arguments
+from stage.build_stage import run_build_stage
 
 # ========================================================
 
