@@ -100,7 +100,6 @@ namespace IO {
 
 		path GetEditor() const { return GetRoot() / u8"Editor"; };
 		path GetConfig() const { return GetRoot() / u8"Config"; };
-		path GetLogo() const { return GetRoot() / u8"Logo"; };
 		path GetWindow() const { return GetRoot() / u8"Window"; };
 	};
 

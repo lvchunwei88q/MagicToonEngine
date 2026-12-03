@@ -17,7 +17,7 @@ target_include_directories(MagicLauncher
         ${CONTENT_DIR} # 内容目录
 )
 
-target_sources(MagicLauncher PRIVATE "${CONTENT_DIR}/Logo/resources.rc")
+target_sources(MagicLauncher PRIVATE "${CONTENT_DIR}/Editor/logo/resources.rc")
 
 target_link_libraries(MagicLauncher PRIVATE # windows
     user32

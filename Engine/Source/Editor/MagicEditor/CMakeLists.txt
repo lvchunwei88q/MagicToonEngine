@@ -14,7 +14,7 @@ target_include_directories(MagicEditor
         ${CMAKE_CURRENT_SOURCE_DIR}/Internal
 )
 
-target_sources(MagicEditor PRIVATE "${CONTENT_DIR}/Logo/resources.rc")
+target_sources(MagicEditor PRIVATE "${CONTENT_DIR}/Editor/logo/resources.rc")
 
 target_link_libraries(MagicEditor PRIVATE 
     Core

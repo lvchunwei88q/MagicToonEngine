@@ -2,7 +2,7 @@
 #include "Win32Application.h" 
 #include <LuaVM.h>
 
-#include <Logo/resource.h>
+#include <Editor/logo/resource.h>
 #include <ILog.h>
 
 namespace Editor

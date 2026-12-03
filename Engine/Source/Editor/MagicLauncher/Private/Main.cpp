@@ -1,6 +1,6 @@
 
 #include "Main.h"
-#include <Logo/resource.h>
+#include <Editor/logo/resource.h>
 #include <Window/WindowAppointment.hpp>
 #include <Subsystem/Subsystem.h>
 #include <Win32Application.h>

@@ -31,7 +31,6 @@ void AbsolutePathOutputsPaths()
 	PrintPath("Content directory", contentDirectory.GetRoot());
 	PrintPath("Content editor", contentDirectory.GetEditor());
 	PrintPath("Content config", contentDirectory.GetConfig());
-	PrintPath("Content logo", contentDirectory.GetLogo());
 	PrintPath("Content window", contentDirectory.GetWindow());
 
 	PrintPath("Script directory", absolutePath.GetScriptDirectory().GetRoot());
