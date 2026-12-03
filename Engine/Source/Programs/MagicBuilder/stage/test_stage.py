@@ -15,6 +15,7 @@ from common.build_utils import (
 
 TEST_EXECUTABLE_LIST = "magicbuilder_test_executables_{config}.txt"
 TEST_TIMEOUT_SECONDS = 20
+TEST_OUTPUT_INDENT = "            "
 
 
 def run_test_stage(options: argparse.Namespace) -> StageStatus:
@@ -84,7 +85,8 @@ def run_test_stage(options: argparse.Namespace) -> StageStatus:
             if captured:
                 text = captured.decode(encoding, "replace")
                 print(f"      {label}:")
-                print(text, end="" if text.endswith(("\n", "\r")) else "\n")
+                for line in text.splitlines():
+                    print(f"{TEST_OUTPUT_INDENT}{line}")
 
     print()
     print(f"  {len(executables) - failures} passed | {failures} failed")

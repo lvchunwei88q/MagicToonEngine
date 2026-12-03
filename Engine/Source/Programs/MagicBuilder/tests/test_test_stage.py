@@ -48,7 +48,8 @@ class TestStageTests(unittest.TestCase):
         self.assertEqual(run.call_args_list[0].kwargs["timeout"], 20)
         self.assertEqual(run.call_args_list[1].kwargs["timeout"], 20)
         self.assertIn("Timed out after 20 seconds", output.getvalue())
-        self.assertIn("partial", output.getvalue())
+        self.assertIn("            partial", output.getvalue())
+        self.assertIn("            ok", output.getvalue())
         self.assertIn("1 passed | 1 failed", output.getvalue())
 
 
