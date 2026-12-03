@@ -29,6 +29,7 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 else()
     message(FATAL_ERROR "LibClangTest does not support ${CMAKE_SYSTEM_NAME}")
 endif()
+
 if(NOT EXISTS "${LIBCLANG_LIBRARY}" OR NOT EXISTS "${LIBCLANG_RUNTIME}")
     message(FATAL_ERROR "LibClangTest requires libclang in ${LIBCLANG_PLATFORM_DIR}")
 endif()
@@ -61,3 +62,17 @@ target_link_libraries(plfwTest PRIVATE
     PLFW
 )
 # ...
+
+get_property(MAGICBUILDER_TEST_TARGETS GLOBAL PROPERTY MAGICBUILDER_TEST_TARGETS)
+if(MAGICBUILDER_TEST_TARGETS)
+    add_custom_target(MagicBuilderTests DEPENDS ${MAGICBUILDER_TEST_TARGETS})
+
+    set(MAGICBUILDER_TEST_EXECUTABLE_LIST "")
+    foreach(TEST_TARGET IN LISTS MAGICBUILDER_TEST_TARGETS)
+        string(APPEND MAGICBUILDER_TEST_EXECUTABLE_LIST "$<TARGET_FILE:${TEST_TARGET}>\n")
+    endforeach()
+    file(GENERATE
+        OUTPUT "${CMAKE_BINARY_DIR}/magicbuilder_test_executables_$<CONFIG>.txt"
+        CONTENT "${MAGICBUILDER_TEST_EXECUTABLE_LIST}"
+    )
+endif()

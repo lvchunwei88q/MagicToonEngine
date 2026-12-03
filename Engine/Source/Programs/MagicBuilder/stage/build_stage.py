@@ -11,22 +11,16 @@ build must run under the same code page.
 from __future__ import annotations
 
 import argparse
-import ctypes
-import re
 import shutil
-import subprocess
 import sys
-from pathlib import Path
 
 from common.stage_status import StageStatus
+from stage.build_utils import GENERATOR, build_directory as get_build_directory
+from stage.build_utils import project_root, stream_command, windows_code_page
 
 DEFAULT_CONFIGURATION = "Debug"
 CONFIGURATIONS = ("Debug", "Release")
-GENERATOR = "Ninja"
 COMPILE_DATABASE = "compile_commands.json"
-STEP_INDENT = "      "
-UTF8_CODE_PAGE = "65001"
-FALLBACK_CODE_PAGE = UTF8_CODE_PAGE
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
@@ -45,108 +39,17 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         help="Parallel compile jobs (default: let Ninja decide)",
     )
     parser.add_argument(
-        "--configure-only",
-        action="store_true",
-        help="Run the CMake configure step and stop before building",
-    )
-    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Print the commands that would run without executing them",
     )
 
 
-def _project_root() -> Path:
-    """Return the repository root containing this MagicBuilder checkout."""
-    return Path(__file__).resolve().parents[5]
-
-
-def _build_directory(root: Path, configuration: str) -> Path:
-    return root / "out" / f"Ninja_{configuration}"
-
-
-def _windows_code_page() -> str:
-    """Current console code page, e.g. "936".
-
-    Falls back to the system ANSI code page when the query fails. The value is
-    resolved at runtime instead of being hard-coded so the stage works on any
-    localized Windows install.
-    """
-    if sys.platform != "win32":
-        return FALLBACK_CODE_PAGE
-
-    try:
-        result = subprocess.run(
-            ["cmd", "/c", "chcp"],
-            capture_output=True,
-            text=True,
-            errors="replace",
-            timeout=5,
-            check=False,
-        )
-        # Output looks like "Active code page: 936" or "活动代码页: 936".
-        match = re.search(r"(\d{3,5})", result.stdout)
-        if match:
-            return match.group(1)
-    except (OSError, subprocess.TimeoutExpired):
-        pass
-
-    try:
-        return str(ctypes.windll.kernel32.GetACP())
-    except (AttributeError, OSError):
-        return FALLBACK_CODE_PAGE
-
-
-def _output_encoding(code_page: str) -> str:
-    """Python codec name for a code page, e.g. 936 -> cp936."""
-    return "utf-8" if code_page == UTF8_CODE_PAGE else f"cp{code_page}"
-
-
-def _stream(
-    arguments: list[str],
-    working_directory: Path,
-    dry_run: bool,
-    code_page: str,
-) -> int:
-    """Run one external command, echoing its output and returning its exit code."""
-    printable = " ".join(str(argument) for argument in arguments)
-    print(f"{STEP_INDENT}$ {printable}")
-    if dry_run:
-        return 0
-
-    if sys.platform == "win32":
-        # `shell=True` with a single string keeps the quoting intact; passing the
-        # command as an argv list makes Python escape inner quotes and cmd fails.
-        command_line = subprocess.list2cmdline([str(argument) for argument in arguments])
-        process = subprocess.Popen(
-            f"chcp {code_page} >nul & {command_line}",
-            cwd=str(working_directory),
-            shell=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-        )
-    else:
-        process = subprocess.Popen(
-            [str(argument) for argument in arguments],
-            cwd=str(working_directory),
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-        )
-
-    encoding = _output_encoding(code_page)
-    assert process.stdout is not None
-    for raw_line in iter(process.stdout.readline, b""):
-        sys.stdout.write(STEP_INDENT + raw_line.decode(encoding, "replace"))
-        sys.stdout.flush()
-    process.stdout.close()
-    return process.wait()
-
-
 def run_build_stage(options: argparse.Namespace) -> StageStatus:
-    """Configure the project and build it with the requested configuration."""
-    root = _project_root()
-    build_directory = _build_directory(root, options.config)
-    code_page = _windows_code_page()
+    """Configure and build the full project."""
+    root = project_root()
+    build_directory = get_build_directory(root, options.config)
+    code_page = windows_code_page()
 
     print()
     print("MagicToonEngine - Build")
@@ -172,7 +75,7 @@ def run_build_stage(options: argparse.Namespace) -> StageStatus:
     print("  [1/2] Configure")
     # `_stream` returns the child process' own exit code, which is a different
     # scale from `StageStatus`; the stage translates it.
-    status = _stream(configure, root, options.dry_run, code_page)
+    status = stream_command(configure, root, options.dry_run, code_page)
     if status != 0:
         print()
         print(f"  Configure failed (exit code {status}).")
@@ -189,7 +92,7 @@ def run_build_stage(options: argparse.Namespace) -> StageStatus:
 
     print()
     print("  [2/2] Build")
-    status = _stream(build, root, options.dry_run, code_page)
+    status = stream_command(build, root, options.dry_run, code_page)
     if status != 0:
         print()
         print(f"  Build failed (exit code {status}).")

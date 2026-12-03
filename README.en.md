@@ -25,7 +25,7 @@ Windows 10/11 x64 (MSVC) and Linux (GCC) builds are supported. macOS, Android, i
 
 ## Build Environment Check
 
-The environment-check pipeline verifies Python, Git, Git LFS, CMake, Ninja, and the compiler; when every check passes it continues into the build:
+The environment-check pipeline verifies Python, Git, Git LFS, CMake, Ninja, and the compiler. Environment checks always run; by default, no build or tests are started:
 
 ```powershell
 .\RunMagicBuilder.bat
@@ -68,16 +68,16 @@ Or update it with the repository script:
 Run the launcher from the repository root. It prepares the x64 MSVC environment and starts MagicBuilder:
 
 ```powershell
-.\RunMagicBuilder.bat
+.\RunMagicBuilder.bat --build
 ```
 
-Choose a configuration, set parallel jobs, or configure without compiling:
+Use `--build` to build the full project and `--test` to build and run the test suite:
 
 ```powershell
-.\RunMagicBuilder.bat --config Debug
-.\RunMagicBuilder.bat --config Release
-.\RunMagicBuilder.bat --jobs 8
-.\RunMagicBuilder.bat --configure-only
+.\RunMagicBuilder.bat --build
+.\RunMagicBuilder.bat --test
+.\RunMagicBuilder.bat --build --test
+.\RunMagicBuilder.bat --build --config Release --jobs 8
 ```
 
 MagicBuilder uses Ninja to configure and build in the corresponding `out\Ninja_Debug` or `out\Ninja_Release` directory and places outputs in the matching `Binary` directory. It generates `compile_commands.json` and copies it to `out\compile_commands.json` for IDE tools such as clangd; each run updates that file for the selected configuration. To perform a clean rebuild, delete the corresponding Ninja build directory.
@@ -88,26 +88,28 @@ Before running MagicCodegenTool, CMake copies the compilation database from the 
 
 ### Building with MagicBuilder
 
-MagicBuilder includes the build stage: once the environment checks pass it configures and compiles immediately:
+MagicBuilder always checks the environment first; without a stage option, it only performs those checks. Choose building and testing explicitly:
 
 ```powershell
-.\RunMagicBuilder.bat                         # check, then build Debug
-.\RunMagicBuilder.bat --config Release
-.\RunMagicBuilder.bat --configure-only       # configure without compiling
-.\RunMagicBuilder.bat --jobs 8               # set the number of parallel jobs
-.\RunMagicBuilder.bat --dry-run              # print the commands only
+.\RunMagicBuilder.bat                          # environment checks only
+.\RunMagicBuilder.bat --build                  # check, then build the full project
+.\RunMagicBuilder.bat --test                   # check, then build and run tests
+.\RunMagicBuilder.bat --build --test           # build the full project, then run tests
+.\RunMagicBuilder.bat --build --configure-only # configure without compiling
+.\RunMagicBuilder.bat --build --jobs 8         # set the number of parallel jobs
+.\RunMagicBuilder.bat --build --dry-run        # print build commands only
 ```
 
-A failing check stops the pipeline at that stage, so no build runs; `--print-envcheck-json` emits JSON only and also skips the build. To have the launcher prepare the x64 MSVC environment automatically on Windows, use `RunMagicBuilder.bat` from the repository root. It locates Visual Studio with `vswhere`, calls `vcvars64.bat`, and then runs the Python launcher. On Linux, `RunMagicBuilder.sh` directly starts the Python launcher. Arguments are forwarded to MagicBuilder.
+A failing check stops the pipeline, so neither the build nor tests run. CMake writes `magicbuilder_test_executables_<Config>.txt` in the selected build directory, with one executable path per line for that configuration. `--test` runs each executable sequentially, captures and displays stdout/stderr, and applies a 20-second timeout to each test. A failed or timed-out test does not prevent the remaining tests from running, but the stage returns failure. `--configure-only` cannot be combined with `--test`; `--print-envcheck-json` emits JSON only and skips both stages. The Windows launcher prepares x64 MSVC; Linux uses `RunMagicBuilder.sh`. Arguments are forwarded to MagicBuilder.
 
 On Linux, MagicBuilder uses GCC and does not require an MSVC environment:
 
 ```bash
-bash RunMagicBuilder.sh                         # check, then build Debug
-bash RunMagicBuilder.sh --config Release
-bash RunMagicBuilder.sh --configure-only       # configure without compiling
-bash RunMagicBuilder.sh --jobs 8               # set the number of parallel jobs
-bash RunMagicBuilder.sh --dry-run              # print the commands only
+bash RunMagicBuilder.sh                         # environment checks only
+bash RunMagicBuilder.sh --build                 # check, then build the full project
+bash RunMagicBuilder.sh --test                  # check, then build and run tests
+bash RunMagicBuilder.sh --build --test          # build the full project, then run tests
+bash RunMagicBuilder.sh --build --config Release --jobs 8
 ```
 
 Linux and Windows use the same MagicBuilder options. Environment-check options such as `--print-envcheck-json` and `--no-color` can also be passed to either launcher.
