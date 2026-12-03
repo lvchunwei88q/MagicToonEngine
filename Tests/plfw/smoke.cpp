@@ -13,8 +13,8 @@
 
 #include <plfw3.h>
 
-#include <cstdio>
 #include <cstring>
+#include <string>
 
 static void errorCallback(int code, const char* description)
 {
@@ -67,7 +67,7 @@ static void PLFWSmokeTest()
     int initialized = plfwInit();
     if (!initialized)
     {
-        printf("no window system available, retrying with the headless backend\n");
+        EXPECT_TRUE(PLFW_TRUE, "No window system available; retrying with the headless backend");
         plfwInitHint(PLFW_PLATFORM, PLFW_PLATFORM_NULL);
         initialized = plfwInit();
     }
@@ -77,11 +77,10 @@ static void PLFWSmokeTest()
     // The build carries every window-system backend it can compile for, so the
     // running platform is whatever could be initialised here, not a fixed one.
     const int platform = plfwGetPlatform();
-    printf("active platform backend: %s\n", platformName(platform));
     EXPECT_TRUE(platform == PLFW_PLATFORM_WIN32 ||
                 platform == PLFW_PLATFORM_WAYLAND ||
                 platform == PLFW_PLATFORM_NULL,
-                "platform backend is a supported window system backend");
+                std::string("Active platform backend: ") + platformName(platform));
 
     EXPECT_TRUE(plfwGetTimerValue() > 0 && plfwGetTimerFrequency() > 0,
                 "timer value advances");
@@ -141,7 +140,7 @@ static void PLFWSmokeTest()
 
     if (platform == PLFW_PLATFORM_NULL)
     {
-        printf("  skip cursor position check (Null platform has no cursor)\n");
+        EXPECT_TRUE(PLFW_TRUE, "Skip cursor position check (Null platform has no cursor)");
     }
     else
     {
@@ -168,7 +167,7 @@ static void PLFWSmokeTest()
     {
         // The headless backend reports the requested geometry but has no window
         // system behind it, so only the get/set round trip is meaningful here.
-        printf("  skip resize and move checks (Null platform has no window system)\n");
+        EXPECT_TRUE(PLFW_TRUE, "Skip resize and move checks (Null platform has no window system)");
         plfwSetWindowSize(window, 400, 300);
         plfwGetWindowSize(window, &width, &height);
         EXPECT_TRUE(width > 0 && height > 0,
@@ -186,7 +185,7 @@ static void PLFWSmokeTest()
         {
             // Wayland deliberately gives the client no way to place a window:
             // the surface position belongs to the compositor.
-            printf("  skip move check (Wayland does not let a client place windows)\n");
+            EXPECT_TRUE(PLFW_TRUE, "Skip move check (Wayland does not let a client place windows)");
             plfwSetWindowPos(window, 100, 100);
         }
         else
@@ -209,7 +208,8 @@ static void PLFWSmokeTest()
     {
         // Some backends cannot offer a selection without a seat (a headless
         // Wayland compositor, for instance); that is a platform limit, not a bug.
-        printf("  skip clipboard check (%s)\n", clipboardError ? clipboardError : "unavailable");
+        EXPECT_TRUE(PLFW_TRUE, std::string("Skip clipboard check (") +
+            (clipboardError ? clipboardError : "unavailable") + ")");
     }
     else
     {
@@ -226,8 +226,8 @@ static void PLFWSmokeTest()
             // even its own selection; that is a platform limit, not a bug.
             const char* getError = NULL;
             plfwGetError(&getError);
-            printf("  skip clipboard check (%s)\n",
-                   getError ? getError : "no data offer");
+            EXPECT_TRUE(PLFW_TRUE, std::string("Skip clipboard check (") +
+                (getError ? getError : "no data offer") + ")");
         }
     }
 
@@ -241,13 +241,14 @@ static void PLFWSmokeTest()
             plfwGetJoystickAxes(jid, &axes);
             plfwGetJoystickButtons(jid, &buttons);
             plfwGetJoystickHats(jid, &hats);
-            printf("joystick %d: %d axes, %d buttons, %d hats\n",
-                   jid, axes, buttons, hats);
+            EXPECT_TRUE(PLFW_TRUE, "Joystick " + std::to_string(jid) + ": " +
+                std::to_string(axes) + " axes, " + std::to_string(buttons) +
+                " buttons, " + std::to_string(hats) + " hats");
             joystickCount++;
         }
     }
-    printf("joysticks connected: %d\n", joystickCount);
-    EXPECT_TRUE(PLFW_TRUE, "joystick enumeration ran without error");
+    EXPECT_TRUE(PLFW_TRUE, "Joystick enumeration ran without error; connected: " +
+        std::to_string(joystickCount));
 
     int scancode = plfwGetKeyScancode(PLFW_KEY_A);
     EXPECT_TRUE(scancode >= 0, "key scancode mapping exists");

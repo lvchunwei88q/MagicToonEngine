@@ -158,8 +158,7 @@ void ObjectSerializationRoundTrip()
 	EXPECT_TRUE(std::fabs(restored->position.x - source->position.x) < 0.0001f);
 	EXPECT_TRUE(std::fabs(restored->position.y - source->position.y) < 0.0001f);
 	EXPECT_TRUE(std::fabs(restored->position.z - source->position.z) < 0.0001f);
-	std::cout << "Serialized ObjectTest data saved and restored from: "
-		<< dataPath.string() << '\n';
+	EXPECT_TRUE(true, "Serialized ObjectTest data saved and restored from: " + dataPath.string());
 }
 
 void ObjectRejectsEmptyInput()

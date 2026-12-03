@@ -46,7 +46,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <iostream>
+#include <sstream>
 #include <string>
 
 // ---------------------------------------------------------------------------
@@ -136,8 +136,8 @@ static bool CreateDeviceD3D(HWND hwnd)
 
     if (FAILED(hr))
     {
-        std::cout << "[warn] hardware D3D11 device failed (0x" << std::hex << hr
-                  << "), retrying with WARP\n" << std::dec;
+        EXPECT_TRUE(true, "Hardware D3D11 device failed with HRESULT " +
+            std::to_string(static_cast<unsigned long>(hr)) + "; retrying with WARP");
         hr = ::D3D11CreateDeviceAndSwapChain(
             nullptr, D3D_DRIVER_TYPE_WARP, nullptr, 0,
             levels, (UINT)IM_ARRAYSIZE(levels), D3D11_SDK_VERSION,
@@ -431,7 +431,8 @@ static void DrawDiagnosticsWindow(ImGuiIO& io)
     }
     if (g_autoPopupClose && g_frameIndex == kPopupCloseFrame + 1)
     {
-        std::cout << "[frame " << g_frameIndex << "] Checking modal close and focus\n";
+        EXPECT_TRUE(true, "[frame " + std::to_string(g_frameIndex) +
+            "] Checking modal close and focus");
         EXPECT_FALSE(ImGui::IsPopupOpen("Smoke Modal"), "Modal closed");
         EXPECT_TRUE(ImGui::IsWindowFocused(), "Focus restored to Diagnostics");
     }
@@ -582,16 +583,17 @@ int main(int argc, char** argv)
     const int  frameBudget = options.frames;
     if (frameBudget < 0 || (frameBudget > 0 && frameBudget < kLastCheckFrame))
     {
-        std::cerr << "--frames requires 0 (interactive) or at least "
-                  << kLastCheckFrame << " frames to complete the checks.\n";
+        EXPECT_TRUE(false, "--frames requires 0 (interactive) or at least " +
+            std::to_string(kLastCheckFrame) + " frames to complete the checks.");
         return 2;
     }
     const bool enableViewports = options.viewports;
     const bool vsync = options.vsync;
 
-    std::cout << "Frame budget : " << (frameBudget > 0 ? std::to_string(frameBudget) : "interactive") << '\n'
-              << "Viewports    : " << (enableViewports ? "on" : "off") << '\n'
-              << "Vsync        : " << (vsync ? "on" : "off") << '\n';
+    EXPECT_TRUE(true, "Frame budget: " +
+        (frameBudget > 0 ? std::to_string(frameBudget) : "interactive"));
+    EXPECT_TRUE(true, std::string("Viewports: ") + (enableViewports ? "on" : "off"));
+    EXPECT_TRUE(true, std::string("Vsync: ") + (vsync ? "on" : "off"));
     g_autoPopupClose = frameBudget > 0;
 
     // Make the window crisp on high-DPI monitors before creating it.
@@ -607,7 +609,8 @@ int main(int argc, char** argv)
     wc.lpszClassName = L"MagicToonImGuiSmokeTest";
     if (!::RegisterClassExW(&wc))
     {
-        std::cerr << "RegisterClassExW failed: " << ::GetLastError() << '\n';
+        EXPECT_TRUE(false, "RegisterClassExW failed: " +
+            std::to_string(::GetLastError()));
         return 1;
     }
 
@@ -617,14 +620,15 @@ int main(int argc, char** argv)
         nullptr, nullptr, wc.hInstance, nullptr);
     if (!hwnd)
     {
-        std::cerr << "CreateWindowW failed: " << ::GetLastError() << '\n';
+        EXPECT_TRUE(false, "CreateWindowW failed: " +
+            std::to_string(::GetLastError()));
         ::UnregisterClassW(wc.lpszClassName, wc.hInstance);
         return 1;
     }
 
     if (!CreateDeviceD3D(hwnd))
     {
-        std::cerr << "Failed to create a D3D11 device/swap chain.\n";
+        EXPECT_TRUE(false, "Failed to create a D3D11 device/swap chain.");
         ::DestroyWindow(hwnd);
         ::UnregisterClassW(wc.lpszClassName, wc.hInstance);
         return 1;
@@ -639,8 +643,8 @@ int main(int argc, char** argv)
         {
             DXGI_ADAPTER_DESC desc{};
             adapter->GetDesc(&desc);
-            std::cout << "Adapter: " << Narrow(desc.Description)
-                      << " (" << desc.DedicatedVideoMemory / (1024 * 1024) << " MB)\n";
+            EXPECT_TRUE(true, "Adapter: " + Narrow(desc.Description) + " (" +
+                std::to_string(desc.DedicatedVideoMemory / (1024 * 1024)) + " MB)");
             adapter->Release();
         }
         if (dxgiDevice)
@@ -670,25 +674,26 @@ int main(int argc, char** argv)
     bool cjkLoaded = false;
     if (!InitFonts(io, cjkLoaded))
     {
-        std::cerr << "Failed to create any font.\n";
+        EXPECT_TRUE(false, "Failed to create any font.");
         ImGui::DestroyContext();
         ::DestroyWindow(hwnd);
         ::UnregisterClassW(wc.lpszClassName, wc.hInstance);
         return 1;
     }
-    std::cout << "Font: " << (cjkLoaded ? "C:\\Windows\\Fonts\\msyh.ttc (CJK)" : "ImGui default") << '\n';
+    EXPECT_TRUE(true, std::string("Font: ") +
+        (cjkLoaded ? "C:\\Windows\\Fonts\\msyh.ttc (CJK)" : "ImGui default"));
 
     if (!ImGui_ImplWin32_Init(hwnd))
     {
-        std::cerr << "ImGui_ImplWin32_Init failed.\n";
+        EXPECT_TRUE(false, "ImGui_ImplWin32_Init failed.");
         return 1;
     }
     if (!ImGui_ImplDX11_Init(g_device, g_context))
     {
-        std::cerr << "ImGui_ImplDX11_Init failed.\n";
+        EXPECT_TRUE(false, "ImGui_ImplDX11_Init failed.");
         return 1;
     }
-    std::cout << "[init] Win32 and DX11 backends ready\n";
+    EXPECT_TRUE(true, "[init] Win32 and DX11 backends ready");
 
     // Docking will be enabled per-frame; the dock node itself is built once
     // after the main viewport has a valid work size (frame 2).
@@ -702,7 +707,6 @@ int main(int argc, char** argv)
         g_plotValues[i] = std::sinf(i * 0.16f) * 0.75f + std::sinf(i * 0.47f) * 0.2f;
 
     bool  done = false;
-    bool  renderFailed = false;
     int   renderedFrames = 0;
     bool  fontBuilt = false;
     int   drawVertices = 0;
@@ -740,8 +744,8 @@ int main(int argc, char** argv)
             g_resizeWidth = g_resizeHeight = 0;
             if (FAILED(hr) || !CreateRenderTarget())
             {
-                std::cerr << "Swap chain resize failed (0x" << std::hex << hr << ")\n";
-                renderFailed = true;
+                EXPECT_TRUE(false, "Swap chain resize failed (HRESULT " +
+                    std::to_string(static_cast<unsigned long>(hr)) + ")");
                 break;
             }
         }
@@ -808,8 +812,8 @@ int main(int argc, char** argv)
             g_occluded = true;
         else if (FAILED(present))
         {
-            std::cerr << "Present failed (0x" << std::hex << present << ")\n" << std::dec;
-            renderFailed = true;
+            EXPECT_TRUE(false, "Present failed (HRESULT " +
+                std::to_string(static_cast<unsigned long>(present)) + ")");
             break;
         }
 
@@ -833,9 +837,7 @@ int main(int argc, char** argv)
     ::UnregisterClassW(wc.lpszClassName, wc.hInstance);
 
     // --- assertions --------------------------------------------------------
-    std::cout << "\n--- checks -------------------------------------------------\n";
     EXPECT_TRUE(framesRendered > 0, "Rendered at least one frame");
-    EXPECT_FALSE(renderFailed, "No swap-chain or render-target failure");
     if (frameBudget > 0)
         EXPECT_EQ(framesRendered, frameBudget, "Completed requested frame budget");
     EXPECT_TRUE(displaySize.x > 0.0f && displaySize.y > 0.0f, "Positive display dimensions");
@@ -849,24 +851,22 @@ int main(int argc, char** argv)
     EXPECT_TRUE(g_popupOpenCount >= 1, "Modal visible for at least one frame");
     EXPECT_TRUE(g_frameIndex >= framesRendered, "Frame count covers presented frames");
 
-    std::cout << "frames=" << framesRendered
-              << " fontsBuilt=" << (atlasBuilt ? 1 : 0)
-              << " drawLists=" << drawLists
-              << " verts=" << drawVertices
-              << " tableRows=" << g_tableRows
-              << " storage=" << g_storageValue
-              << " dock=" << (g_dockBuilt ? 1 : 0)
-              << " popupVisibleFrames=" << g_popupOpenCount
-              << " display=" << displaySize.x << 'x' << displaySize.y
-              << " text=" << g_textSize.x << 'x' << g_textSize.y
-              << "\n";
+    std::ostringstream metrics;
+    metrics << "frames=" << framesRendered
+            << " fontsBuilt=" << (atlasBuilt ? 1 : 0)
+            << " drawLists=" << drawLists
+            << " verts=" << drawVertices
+            << " tableRows=" << g_tableRows
+            << " storage=" << g_storageValue
+            << " dock=" << (g_dockBuilt ? 1 : 0)
+            << " popupVisibleFrames=" << g_popupOpenCount
+            << " display=" << displaySize.x << 'x' << displaySize.y
+            << " text=" << g_textSize.x << 'x' << g_textSize.y;
+    EXPECT_TRUE(true, metrics.str());
 
     if (GetFailedCount() > 0)
-    {
-        std::cerr << "SMOKE TEST FAILED (" << GetFailedCount() << " check(s))\n";
         return 1;
-    }
 
-    std::cout << "SMOKE TEST PASSED\n";
+    EXPECT_TRUE(true, "SMOKE TEST PASSED");
     return 0;
 }

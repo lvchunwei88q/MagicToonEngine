@@ -2,7 +2,6 @@
 
 #include <clang-c/Index.h>
 
-#include <iostream>
 #include <set>
 #include <string>
 
@@ -76,12 +75,13 @@ enum CXChildVisitResult VisitCursor(CXCursor cursor, CXCursor, CXClientData clie
 
 void PrintSymbols(const char* label, const std::set<std::string>& symbols)
 {
-	std::cout << label << ":";
+	std::string message = std::string(label) + ":";
 	for (const std::string& symbol : symbols)
 	{
-		std::cout << " " << symbol;
+		message += " ";
+		message += symbol;
 	}
-	std::cout << '\n';
+	EXPECT_TRUE(true, message);
 }
 
 void LibClangParsesAndIdentifiesDeclarations()
@@ -188,11 +188,10 @@ void LibClangParsesAndIdentifiesDeclarations()
 		if (severity == CXDiagnostic_Error || severity == CXDiagnostic_Fatal)
 		{
 			hasErrors = true;
-			std::cerr << ToString(clang_getDiagnosticSpelling(diagnostic)) << '\n';
+			EXPECT_TRUE(false, ToString(clang_getDiagnosticSpelling(diagnostic)));
 		}
 		clang_disposeDiagnostic(diagnostic);
 	}
-	EXPECT_FALSE(hasErrors);
 
 	if (!hasErrors)
 	{

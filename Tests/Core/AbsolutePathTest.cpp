@@ -2,12 +2,13 @@
 
 #include <IO.h>
 
+#include <string>
+
 namespace {
 
 void PrintPath(const char* name, const IO::path& path)
 {
-	std::cout << name << ": " << path.string() << '\n';
-	EXPECT_FALSE(path.empty());
+	EXPECT_FALSE(path.empty(), std::string(name) + ": " + path.string());
 }
 
 }
