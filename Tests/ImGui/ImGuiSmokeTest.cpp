@@ -579,8 +579,6 @@ int main(int argc, char** argv)
     if (!ParseCommandLine(argc, argv, options))
         return options.help ? 0 : 2; // --help is a success, bad arguments are not
 
-    std::cout << "=== MagicToonEngine ImGui smoke test ===\n";
-
     const int  frameBudget = options.frames;
     if (frameBudget < 0 || (frameBudget > 0 && frameBudget < kLastCheckFrame))
     {

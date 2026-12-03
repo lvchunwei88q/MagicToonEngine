@@ -68,7 +68,6 @@ static const char* platformName(int platform)
 static void PLFWSmokeTest()
 {
     plfwSetErrorCallback(errorCallback);
-    printf("== PLFW windowing-only smoke test ==\n");
 
     // Prefer whichever real window system this machine can initialise.  When the
     // machine has no display at all (plain CI runner, SSH session), retry with the
