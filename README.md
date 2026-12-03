@@ -55,12 +55,6 @@ cd MagicToonEngine
 git lfs pull
 ```
 
-或者直接使用仓库自带脚本更新：
-
-```powershell
-.\Update.bat
-```
-
 > `ThirdParty` 目录中包含项目依赖的第三方库和资源；若未安装 Git LFS，可能无法正确获取这些文件。
 
 ## 构建
@@ -146,7 +140,6 @@ out/                     # CMake 生成目录
 CMakeLists.txt           # 顶层 CMake 项目入口
 RunMagicBuilder.bat      # Windows 环境检测与构建入口
 RunMagicBuilder.sh       # Linux 环境检测与构建入口
-Update.bat               # 更新源码和 LFS 依赖
 ```
 
 ## 第三方库说明

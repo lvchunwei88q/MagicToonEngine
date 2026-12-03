@@ -16,7 +16,7 @@
 
 **拆分本身是干净的，可以用。** 代码总量守恒、公共头零改动、没有跨编译单元的全局可变状态、定制点全部保留、干净重建与冒烟测试均通过。
 
-四阶段的计划项全部完成：21 个实现文件（46,898 行）从原来的 4 个上游文件里拆出，新增 4 个私有头承载跨文件声明。构建环境的风险只剩一半：`/showIncludes` 已恢复（`d757c07`），当时的批处理构建入口也曾把代码页钉成 936（P1-1 ✅），所以该历史配置下 Ninja 依赖跟踪正常；但 UTF-8（65001）终端、CI、IDE 外部工具等使用不一致代码页的入口仍可能静默丢依赖，私有头又会退化成"改了不重编"。该批处理入口现已移除，当前应使用 MagicBuilder。
+四阶段的计划项全部完成：21 个实现文件（46,898 行）从原来的 4 个上游文件里拆出，新增 4 个私有头承载跨文件声明。构建环境的风险只剩一半：`/showIncludes` 已恢复（`d757c07`），当时的批处理构建入口也曾把代码页钉成 936（P1-1 ✅），所以该历史配置下 Ninja 依赖跟踪正常；但 UTF-8（65001）终端、CI、IDE 外部工具等使用不一致代码页的入口仍可能静默丢依赖，私有头又会退化成"改了不重编"。该批处理入口现已移除，当前应使用 MagicBuilder。2026-12-03 对当前构建目录复测：165 个 obj 中 161 个依赖非零，`imgui.cpp.obj` 的依赖列表包含全部关键私有头；但 4 个测试 obj 仍零依赖，残留风险真实可见（见 P1-1）。
 
 | 结论                  | 判定                                                       |
 | ------------------- | -------------------------------------------------------- |
@@ -25,10 +25,10 @@
 | 编译与链接               | ✅ 通过：24 个编译单元全量重建成功，0 warning                            |
 | 运行行为                | ✅ 通过：单视口与多视口冒烟测试各 60 帧全部断言通过                             |
 | 跨 TU 状态共享           | ✅ 通过：无跨 TU 全局变量，状态仍集中在 `ImGuiContext` / `GImGui`         |
-| 增量构建可信度             | ✅ 历史验证通过（限 936 控制台）：`#deps 142`；UTF-8 终端与 CI 仍可能丢依赖（见 P1-1 遗留项） |
+| 增量构建可信度             | ✅ 2026-12-03 复测：`imgui.cpp.obj` `#deps 15`、关键私有头在列（新工具链不再列系统头，历史"142"数字失效）；当前树 4 个测试 obj 仍零依赖（见 P1-1） |
 | 后续可维护性              | ✅ 私有头已改为自包含（2026-11-22 修复）；剩余：杂糅头、缺上游映射表                |
 
-**一句话**：拆分质量本身没问题；历史批处理构建入口曾把代码页钉死（`chcp 936`），该入口现已移除。当前 MagicBuilder 会在配置和构建时复用探测到的代码页，但仍应以当前入口复测 `ninja -t deps`；其他外部入口也必须保证两阶段使用相同代码页。
+**一句话**：拆分质量本身没问题；历史批处理构建入口曾把代码页钉死（`chcp 936`），该入口现已移除。当前 MagicBuilder 在配置和构建时复用探测到的代码页，2026-12-03 复测 161/165 个 obj 依赖非零、私有头在列；但 4 个测试 obj 仍零依赖，需经 MagicBuilder 重编后复测，其他外部入口也必须保证两阶段使用相同代码页。
 
 ***
 
@@ -140,7 +140,7 @@
 | 公共头是否被改      | `git diff b4e0c91..HEAD -- Public/imgui.h imgui_internal.h imconfig.h`            | 输出为空                             |
 | 定制点是否保留      | 搜索 `IO.h`、`ENGINE_CACHE`、`IDI_ENGINE_ICON`、`CS_DROPSHADOW`、`IM_ASSERT_USER_ERROR` | 全部在原位置保留                         |
 | 跨文件同名 static | 脚本提取全部 `^static ...(` 定义并按名字分组                                                    | 15 组重名全部是**同文件重载**，无跨文件重复        |
-| 私有头里的全局变量    | 搜索 `Internal/*.h`、`Private/*.h` 中的 `static` 定义                                    | 无 `static` 定义；唯一常量已改 `inline constexpr`（见 P2-2） |
+| 私有头里的全局变量    | 搜索 `Internal/*.h`、`Private/*.h` 中的 `static` 定义                                    | 无 `static` 定义；唯一常量已改 `inline constexpr` |
 | 私有头声明与定义是否一致 | 提取私有头 34 条函数声明，反查是否有 `static` 定义                                                  | 0 处不一致                           |
 
 ### 4.2 构建实测
@@ -196,6 +196,8 @@ cl 实际输出:                     E6 B3 A8 E6 84 8F 3A 20 E5 8C 85 E5 90 AB .
 
 也就是说：**同一份代码，在 cmd（936）里改私有头会重编，在 UTF-8 终端里则完全不会**。这不是拆分引入的新缺陷，但它让拆分的风险从"1 个耦合点"放大到"4 个耦合点 + 34 条跨文件声明"，所以所有构建入口都必须保证 configure/build 使用相同代码页。
 
+> 2026-12-03 复测注记：当前工具链（CMake 4.5 / MSVC 14.52）下 `imgui.cpp.obj` 为 `#deps 15`，依赖列表只含项目内头文件（不再列 Windows SDK/STL 头），`imgui_core_private.h`、`imgui_platform_private.h`、`imgui.h`、`imgui_internal.h`、`imconfig.h` 均在列。上文"142 条"是 2026-11-22 旧工具链的实测，验收标准应改为"关键私有头出现在依赖列表中"，而非固定条数。
+
 ***
 
 ## 5. 问题清单（含修复状态）
@@ -217,51 +219,14 @@ cl 实际输出:                     E6 B3 A8 E6 84 8F 3A 20 E5 8C 85 E5 90 AB .
   1. 在所有构建入口（MagicBuilder、CI、其他脚本）显式保证 configure 与 build 使用同一代码页；
   2. 让 cl 输出 ASCII 前缀（安装英文语言包 / `VSLANG=1033`；本机实测 `VSLANG` 不生效），使 `msvc_deps_prefix` 与输出编码无关。
 
-* **验收**：在目标环境下 `ninja -t deps ...imgui.cpp.obj` 显示 `#deps 142`；改动 `imgui_core_private.h` 后重新构建能看到 `Building CXX ... imgui.cpp.obj`。
+* **验收**：在目标环境下 `ninja -t deps ...imgui.cpp.obj` 的依赖列表包含 `imgui_core_private.h` 等关键私有头（条数随工具链变化，不作固定要求）；改动 `imgui_core_private.h` 后重新构建能看到 `Building CXX ... imgui.cpp.obj`。
 
-* **历史修复记录（2026-11-22）**：当时的批处理构建入口在 `@echo off` / `setlocal` 之后、任何 `cmake` 调用之前插入 `chcp 936 >nul`，让 configure 与 build 共用同一代码页。验收：936 代码页下端到端构建退出码 0、`compile_commands.json` 正常导出与复制、0 error / 0 warning；`ninja -t deps` 中 `imgui.cpp.obj` `#deps 142`、`imgui_widgets_color.cpp.obj` `#deps 124`；单视口 / 多视口冒烟测试均 `SMOKE TEST PASSED`。旧批处理入口已移除；当前 MagicBuilder 探测代码页并使 configure/build 使用相同值，仍需单独复测依赖跟踪。
+* **历史修复记录（2026-11-22）**：当时的批处理构建入口在 `@echo off` / `setlocal` 之后、任何 `cmake` 调用之前插入 `chcp 936 >nul`，让 configure 与 build 共用同一代码页。验收：936 代码页下端到端构建退出码 0、`compile_commands.json` 正常导出与复制、0 error / 0 warning；`ninja -t deps` 中 `imgui.cpp.obj` `#deps 142`、`imgui_widgets_color.cpp.obj` `#deps 124`；单视口 / 多视口冒烟测试均 `SMOKE TEST PASSED`。旧批处理入口已移除；当前 MagicBuilder 探测代码页并使 configure/build 使用相同值。
   * 遗留：CI、IDE 外部工具、直接敲 `cmake --build`、以及 configure/build 代码页不一致的终端仍需自行保证代码页一致。
 
+* **复测记录（2026-12-03）**：对当前 `out/Ninja_Debug` 实测 `ninja -t deps`：165 条中 161 条非零；`imgui.cpp.obj` `#deps 15`、关键私有头在列，IMGUI 各 obj 依赖跟踪有效。但 `LibClangTest`、`plfwTest`、`AbsolutePathTest`、`ImGuiSmokeTest` 四个测试 obj 为 `#deps 0`（`ObjectTest.cpp.obj` 有 27 条），与代码页/输出语言不一致的机制吻合。建议经 MagicBuilder 重编这 4 个目标后复测；外部入口仍未验证。
+
 > 建议把这一条排在所有 ImGui 后续改造之前，因为后面任何"改私有头 → 验证"的动作都会踩它。
-
-### P2-1 私有头不自包含，依赖严格的包含顺序（✅ 已修复，2026-11-22）
-
-* **位置**：`Internal/imgui_core_private.h:1`、`imgui_docking_private.h:1`、`imgui_widgets_private.h:1`
-
-* **证据**：单独编译三个头（各自一个空 TU）直接失败：
-
-```
-imgui_core_private.h(7): error C4430: 缺少类型说明符
-imgui_core_private.h(8): error C2065: "ImGuiWindow": 未声明的标识符
-imgui_core_private.h(29): error C2065: "ImGuiWindowSettings": 未声明的标识符
-...（30+ 条）
-```
-
-* **影响**：
-
-  * 新文件的 `#include` 必须严格按 `imgui.h → imgui_internal.h → *_private.h` 排列，顺序错了就是几十条报错，且报错位置在头文件里、不在新文件里，不好定位；
-  * clangd / IntelliSense 单独打开私有头会满屏红；
-  * `imgui_docking_private.h` 用了 `memset` 但没有 `<string.h>`，`ImVec2ih` 也来自 `imgui_internal.h`。
-
-* **修法**：每个私有头自己带上 `#include "imgui.h"` 与 `#include "imgui_internal.h"`（`imgui_internal.h` 不会反向包含私有头，没有循环），`docking_private` 再补 `<string.h>`。私有头一旦自包含，就把"包含顺序"这条隐性规则消掉了。
-
-* **修复记录（2026-11-22）**：4 个头全部改为自包含 —— `core_private` / `docking_private` / `platform_private` 增加 `#include "imgui.h"` + `#include "imgui_internal.h"`，`docking_private` 另补 `<string.h>`，`widgets_private` 补 `#include "imgui.h"`；`platform_private` 保留"OS 宏/包含在前、imgui 在后"的原有顺序。验证：4 个头各自单独成 TU 编译通过（仅需 Public/Internal + Logger/Core 的 include 路径）；IMGUI 24 个 TU 全量重建 0 warning；全工程构建退出码 0；单视口 / 多视口冒烟测试均 PASSED。
-
-### P2-2 `imgui_widgets_private.h` 用 `static const` 定义数组 → 两份副本（✅ 已修复，2026-11-22）
-
-* **位置**：`Internal/imgui_widgets_private.h:3`
-
-```
-static const ImU32 GDefaultRgbaColorMarkers[4] = { ... };
-```
-
-* **事实**：该头被 `imgui_widgets_color.cpp`、`imgui_widgets_scalar.cpp` 两个 TU 包含，各自生成一份 16 字节的数组（内部链接，不违反 ODR，编译也不报）
-
-* **风险**：目前是 `const`，两份内容一致，无行为问题；但只要有人把 `const` 去掉（比如加一个"标记色可配置"），就会变成两份独立状态，改一处另一处不变，属于典型的静默分叉
-
-* **修法**：改为 `inline constexpr ImU32 GDefaultRgbaColorMarkers[4]`（C++17 起头文件里安全的单一定义方式）
-
-* **修复记录（2026-11-22）**：已改为 `inline constexpr`。`inline` 让这个变量具有外部链接但允许跨 TU 合并（vague linkage），全程序只有一份定义；`constexpr` 保证编译期常量、可被优化进立即数。验证：改这个头后只有包含它的两个 TU（`imgui_widgets_color.cpp`、`imgui_widgets_scalar.cpp`）重编，0 warning；全工程构建退出码 0；单视口 / 多视口冒烟测试均 PASSED。
 
 ### P2-3 `imgui_core_private.h` 是杂糅头，正在长成第二个 `imgui_internal.h`
 
@@ -315,17 +280,13 @@ static const ImU32 GDefaultRgbaColorMarkers[4] = { ... };
 
 * 建议：这类纯移动用 `refactor(imgui): move private headers to Internal/`，并在正文写"无内容改动"
 
-### P3-3 路线图只写了"做完了"，没写"现在长什么样"（✅ 已合并，2026-11-22）
-
-* 原问题：路线图开头写"四个阶段的计划项均已完成"，但没有拆分后的文件清单、每文件行数、私有头职责
-
-* 处理：已把路线图并进本文档 —— 第 2 节是结构现状（文件地图 / 私有头 / 行数），第 3 节是四个阶段的执行记录，同一份文档既有计划也有结果
-
 ### P3-4 冒烟测试没有进 CTest，18 个提交的验证是人工的
 
 * `Tests/CMakeLists.txt` 里只有 `add_engine_test_library`，没有 `add_test`
 
 * 后果：拆分期间每个提交都要手动跑 exe；回归只能靠人记得
+
+* 现状（2026-12-03）：MagicBuilder 新增 `--test` 阶段，冒烟测试已注册进 `MAGICBUILDER_TEST_TARGETS` 清单，`RunMagicBuilder.bat --build --test` 可自动执行（20 秒超时）；但 CTest 仍缺位，IDE 测试面板发现不了这些目标，`--build` 本身也不跑测试
 
 * 修法：
 
@@ -398,13 +359,11 @@ add_test(NAME ImGuiSmokeTest COMMAND ImGuiSmokeTest --frames 60 --no-vsync)
 
 | 顺序 | 事项                                                    | 理由                                    |
 | -- | ----------------------------------------------------- | ------------------------------------- |
-| 1  | ~~旧批处理入口固定代码页~~ ✅ 历史修复（2026-11-22）；CI / IDE 外部工具待补 | 旧入口曾在 `setlocal` 后固定代码页，`#deps 142` 验收通过；该入口现已移除，MagicBuilder 当前仍需补依赖图实测 |
-| 2  | ~~私有头自包含~~ ✅ 已完成（2026-11-22）   | 4 个头均可单独编译，包含顺序这条隐性规则已消除          |
-| 3  | ~~`GDefaultRgbaColorMarkers` 改 `inline constexpr`~~ ✅ 已完成（2026-11-22） | 消除每个 TU 一份副本，未来不会出现两份状态分叉 |
-| 4  | 拆 `imgui_core_private.h`（按域）                          | 趁声明只有 30 条时拆，越晚越难                     |
-| 5  | 写 `UPSTREAM_MAP.md` + 记录上游基线                          | 决定后续能不能升级上游                           |
-| 6  | 冒烟测试接 CTest；`add_module_sources` 排除 ThirdParty 的 `.h` | 工程化收尾                                 |
-| 7  | 继续拆 `imgui_widgets.cpp` / `imgui.cpp` 的 MAIN CODE     | 按实际修改频率决定，不必一次做完                      |
+| 1  | 重编 4 个零依赖测试 obj 并复测；CI / IDE 外部入口补代码页一致 | 2026-12-03 复测 161/165 非零、私有头在列，但 4 个测试 obj 零依赖需经 MagicBuilder 重编复测；外部入口待补 |
+| 2  | 拆 `imgui_core_private.h`（按域）                          | 趁声明只有 30 条时拆，越晚越难                     |
+| 3  | 写 `UPSTREAM_MAP.md` + 记录上游基线                          | 决定后续能不能升级上游                           |
+| 4  | 冒烟测试接 CTest；`add_module_sources` 排除 ThirdParty 的 `.h` | 工程化收尾                                 |
+| 5  | 继续拆 `imgui_widgets.cpp` / `imgui.cpp` 的 MAIN CODE     | 按实际修改频率决定，不必一次做完                      |
 
 ***
 
@@ -418,9 +377,12 @@ git log --oneline b4e0c91..HEAD
 git show b4e0c91:Engine/ThirdParty/IMGUI/Private/imgui.cpp > /tmp/old.cpp && wc -l /tmp/old.cpp
 
 # 当前干净重建（启动器会准备 VS x64 环境并运行 MagicBuilder）
-RunMagicBuilder.bat --config Debug
+RunMagicBuilder.bat --build --config Debug
 # 等价的单目标命令
 cmake --build out\Ninja_Debug --target IMGUI
+
+# 运行已有构建中的测试（含冒烟测试，逐项 20 秒超时）
+RunMagicBuilder.bat --test
 
 # 依赖跟踪（关键）
 out\Ninja_Debug> ninja -t deps Engine/ThirdParty/IMGUI/CMakeFiles/IMGUI.dir/Private/imgui_docking.cpp.obj

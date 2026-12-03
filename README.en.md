@@ -55,12 +55,6 @@ If the repository already exists, run:
 git lfs pull
 ```
 
-Or update it with the repository script:
-
-```powershell
-.\Update.bat
-```
-
 > The `ThirdParty` directory contains project dependencies and assets. Without Git LFS, these files may not be fetched correctly.
 
 ## Build
@@ -146,7 +140,6 @@ out/                     # CMake generation directory
 CMakeLists.txt           # Top-level CMake entry point
 RunMagicBuilder.bat      # Windows environment-check and build entry point
 RunMagicBuilder.sh       # Linux environment-check and build entry point
-Update.bat               # Update source code and LFS dependencies
 ```
 
 ## Third-Party Library Overview

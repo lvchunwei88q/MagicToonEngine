@@ -12,7 +12,7 @@
 | [04-P2-中等缺陷.md](04-P2-中等缺陷.md) | 第十轮历史快照 42 条；P2-47、P2-49 已修复并移出活动清单 |
 | [05-P3-低危与代码质量.md](05-P3-低危与代码质量.md) | 第十轮历史快照：低危与代码质量问题 19 条 |
 | [06-架构与工程化建议.md](06-架构与工程化建议.md) | 跨模块的架构级建议与分批次修复路线图 |
-| [07-修复复核记录.md](07-修复复核记录.md) | 十轮历史审查记录及截至 2026-12-01 的定向复核补记 |
+| [07-修复复核记录.md](07-修复复核记录.md) | 十轮历史审查记录及截至 2026-12-03 的定向复核补记 |
 | [08-ImGui拆分复核报告.md](08-ImGui拆分复核报告.md) | IMGUI 第三方库 2026-11-21 拆分（18 个提交、21 个 cpp）的完整记录：四阶段路线图、拆分后文件地图、复核结论、问题清单与处理顺序（原 `ImGui拆分路线图.md` 已并入本文档） |
 
 ## 第十轮基准快照（`614159f`，2026-11-20）
@@ -35,15 +35,28 @@
 - **P3-13 文档不一致已在本次修订**：根 README 的第三方目录路径与不存在的 `GenerateVSProject.bat` 已纠正，中英文版本均补充环境检测流水线命令；顶层 CMake 的 Visual Studio 启动项目注释也已修正。
 - **当时对 P2-47 的平台范围判断已被后续支持矩阵修正取代**：本次确认项目支持 Windows/MSVC 与 Linux/GCC，因此 Linux 路径编译兼容性属于支持要求，已在最新定向复核中修复。
 
-## 最新定向复核（`6168e81`，2026-12-01）
+## 定向复核（`6168e81`，2026-12-01）
 
-本次只核对 2026-11-25 之后的构建辅助工具改动、测试目标清单和相关文档，没有重新审查全部历史缺陷。当前状态以本节及对应条目为准；更早的轮次数字和实测仍是各自日期的历史记录。
+本次只核对 2026-11-25 之后的构建辅助工具改动、测试目标清单和相关文档，没有重新审查全部历史缺陷。更早的轮次数字和实测仍是各自日期的历史记录。
 
 - **P1-15 仍未闭环**：`Tests/CMakeLists.txt` 现在有五个目标：`ObjectTest`、`AbsolutePathTest`、`LibClangTest`、`ImGuiSmokeTest`、`plfwTest`。仍未发现 `enable_testing()` / `add_test()`，CTest 不会运行这些目标；`ObjectTest` 的“不可序列化”用例矛盾和 `AbsolutePathTest` 未覆盖工作目录缓存失效也仍需处理。
 - **P1-19 状态需区分构建入口**：旧批处理构建入口曾固定使用代码页 936，现已移除；MagicBuilder 则运行时探测当前代码页，并在 CMake 配置和 Ninja 构建命令中使用同一值。本次没有用 MagicBuilder 重建并复测 `ninja -t deps`，因此只将其记为代码层面的缓解，不把历史实测外推到当前入口。绕过 MagicBuilder 的外部构建仍需单独验证。
 - **P2-49 已修复**：环境检查按支持矩阵分流为 Windows/MSVC x64 与 Linux/GCC；拒绝 macOS 等不支持平台、非 x64 或无法识别的 MSVC 目标，以及 Linux 上的 Clang。GCC 支持保留。修复及测试记录见 [复核记录第 17 节](07-修复复核记录.md)。
 - **P2-47 已修复**：`WriteMetadataFiles.cpp` 改用原生 `IO::path` 进行路径拼接，避免 Linux 上 `std::wstring` / 宽字符字面量与 `std::filesystem::path` 类型不兼容。修复记录见 [复核记录第 18 节](07-修复复核记录.md)。
 - **P3-13 文档同步**：中英文 README 已补充 MagicBuilder 的 CMake/Ninja 构建阶段、配置、并行任务和 dry-run 用法；缺陷文档仍需持续与脚本行为同步。
+
+## 最新定向复核（`6e132d4`，2026-12-03）
+
+本次核对 `0f51819`（上次文档同步）之后的 30 个提交，重点是 MagicBuilder 测试阶段、Tests 重构、MagicCodegenTool/CMake 调整，并首次对当前构建目录做了 `ninja -t deps` 实测。未重新审查全部历史缺陷；未变更模块的条目沿用前轮结论。
+
+- **P1-15 形态变化，仍未闭环**：
+  - MagicBuilder 新增 `--test` 阶段（`9e434f5`）：CMake 通过 `MAGICBUILDER_TEST_TARGETS` 全局属性生成 `magicbuilder_test_executables_<Config>.txt` 清单（`Tests/CMakeLists.txt:66-76`），`--test` 逐个运行清单中的测试程序，每项 20 秒超时、捕获输出，失败不中断后续但最终返回失败。测试不再是"编译通过就算过"，但 `--test` 是显式选项，`--build` 本身不跑测试；全仓库仍无 `enable_testing()` / `add_test()`，CTest 依旧不会运行它们。
+  - `ObjectTest` 的矛盾用例从"报红"变成**假绿**：`18df880` 把 `ExpectThrows` 的断言从 `EXPECT_TRUE(threw)` 改成 `ASSERT_FALSE(threw)`，`6e132d4` 再拆成 `ExpectingToThrow`（断言抛）/ `NotExpectingToThrow`（断言不抛）。`ObjectRejectsSerializationWhenDisabled`（`ObjectTest.cpp:182-195`）现在用 `NotExpectingToThrow`，而 `NonSerializableTestObject` 仍标 `MCLASS(MSERIALIZATION)`、`Serialize()` 不抛 → 断言通过、用例变绿，但用例名和消息仍声称"拒绝序列化"，验证的恰是相反行为。根因（类标错宏）未动。
+  - `AbsolutePathTest` 已从"只输出路径"改为 `EXPECT_FALSE(path.empty())` 断言，但仍不覆盖工作目录缓存失效（P1-08）。
+- **P1-19 首次对当前构建目录实测，部分缓解、残留可见**：`out/Ninja_Debug`（2026-12-03 生成，CMake 4.5 / MSVC 14.52）中 `ninja -t deps` 共 165 条，**161 条非零、4 条为零**。零依赖的恰是 `LibClangTest`、`plfwTest`、`AbsolutePathTest`、`ImGuiSmokeTest` 四个测试 obj；`ObjectTest.cpp.obj` 有 27 条依赖。`imgui.cpp.obj` 为 `#deps 15`，列表包含 `imgui_core_private.h` 等私有头（新工具链下依赖列表只含项目内头文件，不再列系统头，历史"142 条"的验收数字已过时，应改为"私有头在依赖列表中"）。MagicBuilder 的代码页机制（`stage/build_stage.py` + `common/build_utils.py` 的 `windows_code_page()` / `stream_command()`）已核对；但当前树里仍有 4 个 obj 丢失依赖，与代码页/输出语言不一致的机制吻合，说明绕过 MagicBuilder 或两阶段代码页不一致的风险真实存在。建议经 MagicBuilder 重编这 4 个测试目标后复测；外部入口仍未验证。
+- **P2-47 / P2-49 维持已修复**：`WriteMetadataFiles.cpp` 现为 `IO::path` + `u8path` 写法（行号更新为 `:27-39`）；编译器检查移到 `stage/envcheck/compilercheck.py`，支持矩阵判定不变。Git LFS 检查细化为"未安装 / 装了但无法执行"两种状态（`8c9c755`），MagicBuilder 自带 `tests/` 单元测试包扩充。
+- **P3-13 漂移已当日修正**：`update.bat` 已删除（`3a2a3ea`），但中英文 README 的"获取源码"示例与项目结构树仍引用 `Update.bat`；现已移除这两处引用（根 README 经用户确认后修改）。
+- **其余改动不影响缺陷状态**：`GENERATE_HEADER_LINKPATH` 变量移除、改用 `MAGIC_CODEGEN_TARGETS` 全局属性（`8c8be20`，`macro.cmake:131-140`）；libclang 按平台分目录（`lib/win64`、`lib/linux`）；Lua 目录大小写统一为 `Lua`；Logo 资源移到 `Engine/Content/Editor/logo`。`MAGIC_DEV` 仍为 `0`，P1-04 / P2-36 / P2-41 / P3-16 等增量链路条目原样保留；`CORE`/`LOGGER`/`RENDERCORE` 模块名大小写未改（P2-40 仍在）；`IO.h` 宏仍无括号、文件末尾仍缺换行（P3-22 仍在）。
 
 ## 审查范围
 
@@ -56,6 +69,7 @@
 - `Engine/Source/Editor`：Editor、MagicEditor、MagicLauncher、EngineProject、AssetPipeline、RenderUI、RenderEditor、RenderLauncher
 - 根目录 `CMakeLists.txt`、`Engine/Cmake/*.cmake`、`RunMagicBuilder.bat`、`RunMagicBuilder.sh`、`clice.toml`、`README.md`、`Tests`
 - 2026-12-01 定向复核：`Engine/Source/Programs/MagicBuilder` 的构建流水线、环境检查和阶段状态，以及 `Tests/CMakeLists.txt` 的目标列表
+- 2026-12-03 定向复核：MagicBuilder 的 `stage/`（build / test / envcheck）与 `common/`、`tests/` 布局，`Tests/` 全部测试源与 `TestFramework.h`，`Engine/Cmake/macro.cmake`、根 `CMakeLists.txt`、`WriteMetadataFiles.cpp`、`IO.h`，并对 `out/Ninja_Debug` 做 `ninja -t deps` 只读实测
 
 除核对 WIC 输出所有权和 ImGui ID 作用域外，未审查 `Engine/ThirdParty`（第三方库本体，含 libclang 二进制）、`Engine/Content` 资源、ImGui 通知系统的绘制细节（`Tools/ImGuiNotify.h` 属于上游改造代码）。
 
@@ -78,7 +92,7 @@
 
 ## 修复顺序建议（第十轮基准存档，非当前排期）
 
-1. **验证 P1-19 的残余路径**：MagicBuilder 在配置/构建命令中复用运行时探测的代码页；对该入口复测 `ninja -t deps` 和头文件改动触发重编。历史上的全零结果不代表当前官方脚本路径。
+1. **收尾 P1-19 的残余路径**：2026-12-03 实测当前树 161/165 个 obj 依赖非零，但 4 个测试 obj 仍 `#deps 0`。经 MagicBuilder 重编这 4 个目标后复测 `ninja -t deps` 与头文件改动触发重编；绕过 MagicBuilder 的外部构建仍需单独验证代码页一致性。
 2. 其余优先级按第十轮时的历史建议保留：处理 P0-03，覆盖交换链重建失败后的绘制路径。
 3. 再修 P1-02 的残留与退出码语义：把 `ErrorCapture` 接到 MagicCodegenTool 的日志、读文件任务体自包 `try/catch`，以及 P3-16 的"空清单被误判失败"。（P2-39 已随 `2b630c4` 修掉，Logger 在成功路径上也会正常刷盘）
 4. 然后 P1-04 / P2-36 / P2-41：把增量生成做成"真的正确"——补上"产物是否存在"的判断，并把 `MAGIC_DEV` 拆成"日志"和"增量"两个宏（否则一次 DEV 构建必然失败）。内容哈希那一半 `5ad6ae7` 已经做完，不需要再动。
