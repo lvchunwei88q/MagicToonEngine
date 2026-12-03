@@ -57,8 +57,8 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def _project_root() -> Path:
-    """Root of the repository: MagicBuilder sits four levels below it."""
-    return Path(__file__).resolve().parents[4]
+    """Return the repository root containing this MagicBuilder checkout."""
+    return Path(__file__).resolve().parents[5]
 
 
 def _build_directory(root: Path, configuration: str) -> Path:

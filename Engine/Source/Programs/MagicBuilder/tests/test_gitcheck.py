@@ -13,8 +13,8 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
-from envcheck.gitcheck import check_git_installation, check_git_lfs
-from envcheck.model import Status
+from stage.envcheck.gitcheck import check_git_installation, check_git_lfs
+from stage.envcheck.model import Status
 
 GIT_PATH = r"C:\Program Files\Git\cmd\git.exe"
 GIT_LFS_PATH = r"C:\Program Files\Git\mingw64\bin\git-lfs.exe"
@@ -56,8 +56,8 @@ class GitCheckTests(unittest.TestCase):
     def run_checks(self, tools, responses):
         """Run both checks against a prepared shell and return their results."""
         with (
-            patch("envcheck.gitcheck.shutil.which", side_effect=fake_which(tools)),
-            patch("envcheck.gitcheck.subprocess.run", side_effect=fake_run(responses)),
+            patch("stage.envcheck.gitcheck.shutil.which", side_effect=fake_which(tools)),
+            patch("stage.envcheck.gitcheck.subprocess.run", side_effect=fake_run(responses)),
         ):
             return check_git_installation(), check_git_lfs()
 

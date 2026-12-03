@@ -7,17 +7,17 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
-from envcheck.compilercheck import check_compiler
-from envcheck.model import Status
+from stage.envcheck.compilercheck import check_compiler
+from stage.envcheck.model import Status
 
 
 class CompilerCheckTests(unittest.TestCase):
     def test_unsupported_platform_is_rejected_without_compiler_probe(self) -> None:
         """A platform that is neither Windows nor Linux is rejected before any probe."""
         with (
-            patch("envcheck.compilercheck.sys.platform", "darwin"),
-            patch("envcheck.compilercheck.shutil.which") as find_compiler,
-            patch("envcheck.compilercheck.subprocess.run") as run_compiler,
+            patch("stage.envcheck.compilercheck.sys.platform", "darwin"),
+            patch("stage.envcheck.compilercheck.shutil.which") as find_compiler,
+            patch("stage.envcheck.compilercheck.subprocess.run") as run_compiler,
         ):
             result = check_compiler()
 
@@ -43,9 +43,9 @@ class CompilerCheckTests(unittest.TestCase):
                     stderr="",
                 )
                 with (
-                    patch("envcheck.compilercheck.sys.platform", "linux"),
-                    patch("envcheck.compilercheck.shutil.which", return_value="/usr/bin/g++"),
-                    patch("envcheck.compilercheck.subprocess.run", return_value=completed),
+                    patch("stage.envcheck.compilercheck.sys.platform", "linux"),
+                    patch("stage.envcheck.compilercheck.shutil.which", return_value="/usr/bin/g++"),
+                    patch("stage.envcheck.compilercheck.subprocess.run", return_value=completed),
                 ):
                     result = check_compiler()
 
@@ -73,9 +73,9 @@ class CompilerCheckTests(unittest.TestCase):
                     stderr="",
                 )
                 with (
-                    patch("envcheck.compilercheck.sys.platform", "win32"),
-                    patch("envcheck.compilercheck.shutil.which", return_value=r"C:\VS\cl.exe"),
-                    patch("envcheck.compilercheck.subprocess.run", return_value=completed),
+                    patch("stage.envcheck.compilercheck.sys.platform", "win32"),
+                    patch("stage.envcheck.compilercheck.shutil.which", return_value=r"C:\VS\cl.exe"),
+                    patch("stage.envcheck.compilercheck.subprocess.run", return_value=completed),
                     patch.dict(os.environ, {"INCLUDE": r"C:\include", "LIB": r"C:\lib"}),
                 ):
                     result = check_compiler()
