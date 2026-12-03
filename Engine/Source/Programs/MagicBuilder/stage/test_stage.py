@@ -6,7 +6,7 @@ import argparse
 import subprocess
 
 from common.stage_status import StageStatus
-from stage.build_utils import (
+from common.build_utils import (
     GENERATOR,
     build_directory,
     output_encoding,

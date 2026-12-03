@@ -15,8 +15,8 @@ import shutil
 import sys
 
 from common.stage_status import StageStatus
-from stage.build_utils import GENERATOR, build_directory as get_build_directory
-from stage.build_utils import project_root, stream_command, windows_code_page
+from common.build_utils import GENERATOR, build_directory as get_build_directory
+from common.build_utils import project_root, stream_command, windows_code_page
 
 DEFAULT_CONFIGURATION = "Debug"
 CONFIGURATIONS = ("Debug", "Release")
