@@ -123,7 +123,8 @@ void ObjectSerializationRoundTrip()
 	source->position = Vec3<float>(12.5f, -3.25f, 900.125f);
 
 	BinaryReader serialized = source->Serialize();
-	EXPECT_TRUE(serialized.Size() > 0);
+	EXPECT_TRUE(serialized.Size() > 0,
+		"Serialized payload size: " + std::to_string(serialized.Size()) + " bytes");
 
 	const std::filesystem::path dataPath = GetObjectTestDataPath();
 	std::filesystem::create_directories(dataPath.parent_path());
@@ -132,33 +133,40 @@ void ObjectSerializationRoundTrip()
 		serialized.ReadToVector(serialized.Remaining());
 	{
 		std::ofstream file(dataPath, std::ios::binary | std::ios::trunc);
-		ASSERT_TRUE(file.is_open());
+		ASSERT_TRUE(file.is_open(), "Opened serialized data file for writing");
 		file.write(
 			reinterpret_cast<const char*>(serializedBytes.data()),
 			static_cast<std::streamsize>(serializedBytes.size()));
 		file.close();
-		ASSERT_TRUE(static_cast<bool>(file));
+		ASSERT_TRUE(static_cast<bool>(file), "Wrote serialized data file");
 	}
 
 	const std::vector<uint8_t> loadedBytes = ReadFileBytes(dataPath);
-	EXPECT_TRUE(!loadedBytes.empty());
-	EXPECT_EQ(loadedBytes.size(), serializedBytes.size());
-	EXPECT_TRUE(loadedBytes == serializedBytes);
+	EXPECT_TRUE(!loadedBytes.empty(),
+		"Read serialized payload from disk: " + std::to_string(loadedBytes.size()) + " bytes");
+	EXPECT_EQ(loadedBytes.size(), serializedBytes.size(),
+		"Serialized payload size is unchanged after disk round-trip");
+	EXPECT_TRUE(loadedBytes == serializedBytes,
+		"Serialized payload bytes are unchanged after disk round-trip");
 
 	auto restored = ObjectFactory::CreateUnique<SerializableTestObject>();
 	BinaryWriter input(loadedBytes);
 	restored->Deserialize(input);
 
-	EXPECT_EQ(restored->integer, source->integer);
-	EXPECT_TRUE(std::fabs(restored->decimal - source->decimal) < 0.0001f);
-	EXPECT_EQ(restored->text, source->text);
-	EXPECT_TRUE(restored->scores == source->scores);
-	EXPECT_TRUE(restored->tags == source->tags);
-	EXPECT_TRUE(restored->inventory == source->inventory);
-	EXPECT_TRUE(std::fabs(restored->position.x - source->position.x) < 0.0001f);
-	EXPECT_TRUE(std::fabs(restored->position.y - source->position.y) < 0.0001f);
-	EXPECT_TRUE(std::fabs(restored->position.z - source->position.z) < 0.0001f);
-	EXPECT_TRUE(true, "Serialized ObjectTest data saved and restored from: " + dataPath.string());
+	EXPECT_EQ(restored->integer, source->integer, "Integer field restored");
+	EXPECT_TRUE(std::fabs(restored->decimal - source->decimal) < 0.0001f,
+		"Decimal field restored");
+	EXPECT_EQ(restored->text, source->text, "Text field restored");
+	EXPECT_TRUE(restored->scores == source->scores, "Score vector restored");
+	EXPECT_TRUE(restored->tags == source->tags, "Tag vector restored");
+	EXPECT_TRUE(restored->inventory == source->inventory, "Nested inventory restored");
+	EXPECT_TRUE(std::fabs(restored->position.x - source->position.x) < 0.0001f,
+		"Position X restored");
+	EXPECT_TRUE(std::fabs(restored->position.y - source->position.y) < 0.0001f,
+		"Position Y restored");
+	EXPECT_TRUE(std::fabs(restored->position.z - source->position.z) < 0.0001f,
+		"Position Z restored");
+	EXPECT_TRUE(true, "Serialized data saved and restored at: " + dataPath.string());
 }
 
 void ObjectRejectsEmptyInput()
@@ -168,7 +176,7 @@ void ObjectRejectsEmptyInput()
 
 	ExpectThrows<std::invalid_argument>([&] {
 		object->Deserialize(emptyInput);
-	});
+	}, "Deserialization rejects empty input");
 }
 
 void ObjectRejectsSerializationWhenDisabled()
@@ -177,13 +185,13 @@ void ObjectRejectsSerializationWhenDisabled()
 
 	ExpectThrows<std::logic_error>([&] {
 		object->Serialize();
-	});
+	}, "Serialization rejects objects without serialization enabled");
 
 	BinaryWriter input;
 	input.Write(uint8_t{0});
 	ExpectThrows<std::logic_error>([&] {
 		object->Deserialize(input);
-	});
+	}, "Deserialization rejects objects without serialization enabled");
 }
 
 TEST_MAIN(

@@ -50,7 +50,7 @@ inline void Report(bool passed, bool fatal, const char* expression,
 
 
 template<typename Exception, typename Callable>
-void ExpectThrows(Callable&& callable)
+void ExpectThrows(Callable&& callable, std::string_view message = {})
 {
 	bool threw = false;
 	try {
@@ -60,7 +60,7 @@ void ExpectThrows(Callable&& callable)
 		threw = true;
 	}
 
-	EXPECT_TRUE(threw);
+	EXPECT_TRUE(threw, message);
 }
 
 // main function for running tests
