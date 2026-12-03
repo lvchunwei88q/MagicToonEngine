@@ -53,14 +53,22 @@ template<typename Exception, typename Callable>
 void ExpectThrows(Callable&& callable, std::string_view message = {})
 {
 	bool threw = false;
+    std::string threw_message;
 	try {
 		callable();
 	}
-	catch (const Exception&) {
+	catch (const Exception& e) {
 		threw = true;
+        if constexpr (std::is_base_of_v<std::exception, Exception>) {
+            threw_message = e.what();
+        }
 	}
 
-	EXPECT_TRUE(threw, message);
+	std::string msg = message.empty() ? "" : std::string(message);
+    if (!threw_message.empty()) {
+        msg += (msg.empty() ? "" : " | ") + std::string("Exception: ") + threw_message;
+    }
+    ASSERT_FALSE(threw, msg);
 }
 
 // main function for running tests
