@@ -90,7 +90,7 @@
 
 ### 3.2 第一阶段：基线和首批迁移
 
-- [x] ~~建立构建和冒烟测试基线。~~ 在 VS x64 开发环境执行 `cmake --build out/Ninja_Debug --target ImGuiSmokeTest` 成功。从仓库根目录运行 `Binary/Debug/MagicTest-ImGuiSmokeTest.exe --frames 24 --no-vsync` 和默认无参数运行，分别完成 24 帧和 240 帧，所有断言通过（Win32 + DX11，单视口）。
+- [x] ~~建立构建和冒烟测试基线。~~ 在 VS x64 开发环境执行 `cmake --build out/Ninja_Debug --target ImGuiSmokeTest` 成功。从仓库根目录运行 `Binary/Debug/MagicTest-ImGuiSmokeTest.exe`，完成 240 帧，所有断言通过（Win32 + DX11）。当时还支持 `--frames 24 --no-vsync` 参数运行，该参数已于 2026-12-07 移除，现固定 240 帧、多视口开、垂直同步关。
 - [x] ~~迁移 `imgui_layout.cpp`。从原 `imgui.cpp` 的 ITEM SUBMISSION、LAYOUT、SCROLLING 三个连续区段开始（11919–12714 行）。验证控件占位、同行排列和滚动。~~ Debug 构建通过，24 帧测试通过，同排、换行及下一帧滚动读回均符合预期。
 - [x] ~~迁移 `imgui_popup.cpp`。归集 TOOLTIPS 和 POPUPS（12715–13485 行）。验证提示框显示、模态弹窗关闭及焦点恢复。~~ Debug 构建与 24 帧测试通过；第 18 帧验证弹窗已关闭且焦点恢复。悬停提示显示未单独自动验证。
 - [x] ~~迁移 `imgui_navigation.cpp`。归集 KEYBOARD/GAMEPAD NAVIGATION（13770–15507 行）。验证 Tab 切换、方向键导航及弹窗内的焦点行为。~~ Debug 构建与 24 帧测试通过，第 22、24 帧分别验证 Tab 前进与 Shift+Tab 返回；方向键和弹窗内导航未单独自动验证。
@@ -164,6 +164,8 @@ cmake --build out\Ninja_Debug --target IMGUI     # 24 个 TU 全量重建
 > 结论：拆分带来的编辑 - 验证循环收益被"每次构建都跑代码生成 + 重新链接 DLL"抵消了大半，实际体验是 4.5 s 而不是秒级。这符合预期，不是拆分缺陷；元数据侧的改进方向见 P2-5。
 
 ### 4.3 运行实测
+
+> 注：冒烟测试已于 2026-12-07 移除全部命令行参数，固定 240 帧、多视口开、垂直同步关，自动化可无参直接拉起；入口改用测试框架的 `TEST_MAIN(ImGuiSmokeTest)`，输出形态为 `[1/1] Running test...` / `All 1 test(s) passed!`。以下为当时带参数运行的历史记录。
 
 ```
 Binary\Debug\MagicTest-ImGuiSmokeTest.exe --frames 60 --no-vsync
@@ -286,15 +288,15 @@ cl 实际输出:                     E6 B3 A8 E6 84 8F 3A 20 E5 8C 85 E5 90 AB .
 
 * 后果：拆分期间每个提交都要手动跑 exe；回归只能靠人记得
 
-* 现状（2026-12-03）：MagicBuilder 新增 `--test` 阶段，冒烟测试已注册进 `MAGICBUILDER_TEST_TARGETS` 清单，`RunMagicBuilder.bat --build --test` 可自动执行（20 秒超时）；但 CTest 仍缺位，IDE 测试面板发现不了这些目标，`--build` 本身也不跑测试
+* 现状（2026-12-03）：MagicBuilder 新增 `--test` 阶段，冒烟测试已注册进 `MAGICBUILDER_TEST_TARGETS` 清单，`RunMagicBuilder.bat --build --test` 可自动执行（20 秒超时）；但 CTest 仍缺位，IDE 测试面板发现不了这些目标，`--build` 本身也不跑测试。2026-12-07 起冒烟测试移除全部命令行参数，固定 240 帧、多视口开、垂直同步关，自动化无需传参。
 
 * 修法：
 
 ```
-add_test(NAME ImGuiSmokeTest COMMAND ImGuiSmokeTest --frames 60 --no-vsync)
+add_test(NAME ImGuiSmokeTest COMMAND ImGuiSmokeTest)
 ```
 
-（注意：`--viewports` 依赖桌面会话，适合单独一个 `LABELS desktop` 的用例，不要塞进默认测试集）
+（注意：冒烟测试现固定开启多视口，依赖桌面会话；无头 CI 需单独 `LABELS desktop` 用例或跳过，不要塞进默认测试集）
 
 ### P3-5 freetype 头残留（裁剪遗留，与拆分无关）
 
@@ -387,7 +389,6 @@ RunMagicBuilder.bat --test
 # 依赖跟踪（关键）
 out\Ninja_Debug> ninja -t deps Engine/ThirdParty/IMGUI/CMakeFiles/IMGUI.dir/Private/imgui_docking.cpp.obj
 
-# 行为验证
-Binary\Debug\MagicTest-ImGuiSmokeTest.exe --frames 60 --no-vsync
-Binary\Debug\MagicTest-ImGuiSmokeTest.exe --frames 60 --no-vsync --viewports
+# 行为验证（冒烟测试无命令行参数，固定 240 帧 / 多视口开 / 垂直同步关）
+Binary\Debug\MagicTest-ImGuiSmokeTest.exe
 ```

@@ -9,20 +9,16 @@
 //   3. Pumps a few hundred frames while drawing every major widget family:
 //      text/buttons/sliders/drags/inputs/combo/color/tree/list/table/plot/
 //      tabs/child/popup/tooltip/disabled/main-menu-bar.
-//   4. Exercises docking (DockBuilder + DockSpaceOverViewport) and, optionally,
+//   4. Exercises docking (DockBuilder + DockSpaceOverViewport) and
 //      multi-viewport (ImGuiConfigFlags_ViewportsEnable).
 //   5. Runs a handful of assertions on font atlas, draw data, table rows,
 //      state storage and dock node creation, then exits.
 //
-// Usage (from a VS developer prompt):
-//   MagicTest-ImGuiSmokeTest.exe                 -> runs 240 frames then exits
-//   MagicTest-ImGuiSmokeTest.exe --interactive   -> stays open until you close it
-//   MagicTest-ImGuiSmokeTest.exe --frames 600    -> custom frame budget (at least 24)
-//   MagicTest-ImGuiSmokeTest.exe --viewports     -> also enable multi-viewport
-//   MagicTest-ImGuiSmokeTest.exe --no-vsync      -> uncapped frame rate
-//   MagicTest-ImGuiSmokeTest.exe --help          -> cmdline-generated usage
-//
-// Short forms: -f <frames>, -i, -v, -h.
+// Runs with a fixed, argument-free configuration so automated runners
+// (e.g. MagicBuilder --test) can launch it directly:
+//   - 240 frames, then exits automatically
+//   - multi-viewport enabled (exercises the platform-window path)
+//   - vsync off (uncapped frame rate, finishes quickly)
 //
 // Exit code: 0 = all checks passed, 1 = at least one check failed or init failed.
 // ============================================================================
@@ -32,7 +28,6 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
-#include <cmdline/cmdline.h>
 
 #include <d3d11.h>
 #include <dxgi.h>
@@ -531,70 +526,24 @@ static bool InitFonts(ImGuiIO& io, bool& cjkLoaded)
 }
 
 // ---------------------------------------------------------------------------
-// Command line (parsed with the project's third-party cmdline library)
+// Smoke test body (registered with TEST_MAIN at the bottom of this file)
 // ---------------------------------------------------------------------------
-struct Options
+static void ImGuiSmokeTest()
 {
-    bool interactive = false;
-    int  frames = 0;
-    bool viewports = false;
-    bool vsync = true;
-    bool help = false;
-};
+    // Fixed automation configuration: no command-line input. The frame budget
+    // must cover every scripted check (kLastCheckFrame); multi-viewport stays
+    // on so the platform-window path is exercised, and vsync is off so the run
+    // finishes well within the MagicBuilder --test timeout.
+    constexpr int  frameBudget     = 240;
+    constexpr bool enableViewports = true;
+    constexpr bool vsync           = false;
+    static_assert(frameBudget >= kLastCheckFrame,
+        "frame budget must cover all scripted checks");
 
-static bool ParseCommandLine(int argc, char** argv, Options& options)
-{
-    cmdline::parser cli;
-    cli.set_program_name("MagicTest-ImGuiSmokeTest");
-    cli.add("help", 'h', "print this message");
-    cli.add<int>("frames", 'f', "frames to render before exiting (0 = interactive)", false, 240);
-    cli.add("interactive", 'i', "run until the window is closed");
-    cli.add("viewports", 'v', "enable ImGui multi-viewport (platform windows)");
-    cli.add("no-vsync", 0, "disable vsync (uncapped frame rate)");
-    cli.footer("\nExamples: MagicTest-ImGuiSmokeTest --frames 120 --no-vsync\n"
-               "          MagicTest-ImGuiSmokeTest --interactive --viewports");
-
-    if (!cli.parse_check(argc, argv))
-    {
-        // parse_check already printed usage/help or the error to stderr.
-        options.help = cli.exist("help");
-        return false;
-    }
-
-    options.help = cli.exist("help");
-    options.interactive = cli.exist("interactive");
-    options.viewports = cli.exist("viewports");
-    options.vsync = !cli.exist("no-vsync");
-    options.frames = cli.get<int>("frames");
-    if (options.interactive && !cli.exist("frames"))
-        options.frames = 0;
-    return true;
-}
-
-// ---------------------------------------------------------------------------
-// main
-// ---------------------------------------------------------------------------
-int main(int argc, char** argv)
-{
-    Options options;
-    if (!ParseCommandLine(argc, argv, options))
-        return options.help ? 0 : 2; // --help is a success, bad arguments are not
-
-    const int  frameBudget = options.frames;
-    if (frameBudget < 0 || (frameBudget > 0 && frameBudget < kLastCheckFrame))
-    {
-        EXPECT_TRUE(false, "--frames requires 0 (interactive) or at least " +
-            std::to_string(kLastCheckFrame) + " frames to complete the checks.");
-        return 2;
-    }
-    const bool enableViewports = options.viewports;
-    const bool vsync = options.vsync;
-
-    EXPECT_TRUE(true, "Frame budget: " +
-        (frameBudget > 0 ? std::to_string(frameBudget) : "interactive"));
+    EXPECT_TRUE(true, "Frame budget: " + std::to_string(frameBudget));
     EXPECT_TRUE(true, std::string("Viewports: ") + (enableViewports ? "on" : "off"));
     EXPECT_TRUE(true, std::string("Vsync: ") + (vsync ? "on" : "off"));
-    g_autoPopupClose = frameBudget > 0;
+    g_autoPopupClose = true;
 
     // Make the window crisp on high-DPI monitors before creating it.
     ImGui_ImplWin32_EnableDpiAwareness();
@@ -611,7 +560,7 @@ int main(int argc, char** argv)
     {
         EXPECT_TRUE(false, "RegisterClassExW failed: " +
             std::to_string(::GetLastError()));
-        return 1;
+        return;
     }
 
     HWND hwnd = ::CreateWindowW(
@@ -623,7 +572,7 @@ int main(int argc, char** argv)
         EXPECT_TRUE(false, "CreateWindowW failed: " +
             std::to_string(::GetLastError()));
         ::UnregisterClassW(wc.lpszClassName, wc.hInstance);
-        return 1;
+        return;
     }
 
     if (!CreateDeviceD3D(hwnd))
@@ -631,7 +580,7 @@ int main(int argc, char** argv)
         EXPECT_TRUE(false, "Failed to create a D3D11 device/swap chain.");
         ::DestroyWindow(hwnd);
         ::UnregisterClassW(wc.lpszClassName, wc.hInstance);
-        return 1;
+        return;
     }
 
     // Report the adapter so the console log proves which GPU path was used.
@@ -678,7 +627,7 @@ int main(int argc, char** argv)
         ImGui::DestroyContext();
         ::DestroyWindow(hwnd);
         ::UnregisterClassW(wc.lpszClassName, wc.hInstance);
-        return 1;
+        return;
     }
     EXPECT_TRUE(true, std::string("Font: ") +
         (cjkLoaded ? "C:\\Windows\\Fonts\\msyh.ttc (CJK)" : "ImGui default"));
@@ -686,12 +635,12 @@ int main(int argc, char** argv)
     if (!ImGui_ImplWin32_Init(hwnd))
     {
         EXPECT_TRUE(false, "ImGui_ImplWin32_Init failed.");
-        return 1;
+        return;
     }
     if (!ImGui_ImplDX11_Init(g_device, g_context))
     {
         EXPECT_TRUE(false, "ImGui_ImplDX11_Init failed.");
-        return 1;
+        return;
     }
     EXPECT_TRUE(true, "[init] Win32 and DX11 backends ready");
 
@@ -752,16 +701,13 @@ int main(int argc, char** argv)
 
         ImGui_ImplDX11_NewFrame();
         ImGui_ImplWin32_NewFrame();
-        if (frameBudget > 0)
-        {
-            const int nextFrame = g_frameIndex + 1;
-            if (nextFrame == kBackTabFrame || nextFrame == kBackTabFrame + 1)
-                io.AddKeyEvent(ImGuiMod_Shift, nextFrame == kBackTabFrame);
-            if (nextFrame == kTabFrame || nextFrame == kBackTabFrame)
-                io.AddKeyEvent(ImGuiKey_Tab, true);
-            if (nextFrame == kTabFrame + 1 || nextFrame == kBackTabFrame + 1)
-                io.AddKeyEvent(ImGuiKey_Tab, false);
-        }
+        const int nextFrame = g_frameIndex + 1;
+        if (nextFrame == kBackTabFrame || nextFrame == kBackTabFrame + 1)
+            io.AddKeyEvent(ImGuiMod_Shift, nextFrame == kBackTabFrame);
+        if (nextFrame == kTabFrame || nextFrame == kBackTabFrame)
+            io.AddKeyEvent(ImGuiKey_Tab, true);
+        if (nextFrame == kTabFrame + 1 || nextFrame == kBackTabFrame + 1)
+            io.AddKeyEvent(ImGuiKey_Tab, false);
         ImGui::NewFrame();
 
         ++g_frameIndex;
@@ -780,7 +726,7 @@ int main(int argc, char** argv)
 
         DrawWidgetsWindow(io);
         DrawDiagnosticsWindow(io);
-        if (frameBudget > 0 && g_frameIndex <= kLastCheckFrame)
+        if (g_frameIndex <= kLastCheckFrame)
             CheckLayoutAndNavigation();
 
         ImGui::Render();
@@ -821,7 +767,7 @@ int main(int argc, char** argv)
 
         if (g_requestExit)
             done = true;
-        if (frameBudget > 0 && renderedFrames >= frameBudget)
+        if (renderedFrames >= frameBudget)
             done = true;
     }
 
@@ -838,8 +784,7 @@ int main(int argc, char** argv)
 
     // --- assertions --------------------------------------------------------
     EXPECT_TRUE(framesRendered > 0, "Rendered at least one frame");
-    if (frameBudget > 0)
-        EXPECT_EQ(framesRendered, frameBudget, "Completed requested frame budget");
+    EXPECT_EQ(framesRendered, frameBudget, "Completed requested frame budget");
     EXPECT_TRUE(displaySize.x > 0.0f && displaySize.y > 0.0f, "Positive display dimensions");
     EXPECT_TRUE(atlasBuilt, "Font atlas built");
     EXPECT_TRUE(drawLists > 0, "Draw lists generated");
@@ -864,9 +809,8 @@ int main(int argc, char** argv)
             << " text=" << g_textSize.x << 'x' << g_textSize.y;
     EXPECT_TRUE(true, metrics.str());
 
-    if (GetFailedCount() > 0)
-        return 1;
-
-    EXPECT_TRUE(true, "SMOKE TEST PASSED");
-    return 0;
+    if (GetFailedCount() == 0)
+        EXPECT_TRUE(true, "SMOKE TEST PASSED");
 }
+
+TEST_MAIN(ImGuiSmokeTest)
