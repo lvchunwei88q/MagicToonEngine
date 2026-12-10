@@ -23,6 +23,9 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/Binary/$<CONFIG>)
 # Set the output directory for generated files
 set(CMAKE_GENERATE_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/out/engine_codegen_generate)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+# POSIX: Encode the built rpath as a path relative to the binary ($ORIGIN) so that Magic-*.
+# so can be found, and the backend module can also find libMagic-RHI.so in the same directory. No effect on Windows.
+set(CMAKE_BUILD_RPATH_USE_ORIGIN ON)
 
 set(MAGIC_CODEGEN_TOOL_TARGET "MagicCodegenTool"    CACHE INTERNAL "MagicCodegenTool target name")
 set(MAGIC_CODEGEN_TOOL_RUN    "RunMagicCodegenTool" CACHE INTERNAL "MagicCodegenTool run name")
