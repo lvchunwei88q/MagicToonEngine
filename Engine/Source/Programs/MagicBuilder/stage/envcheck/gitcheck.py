@@ -1,4 +1,10 @@
-"""Git and Git LFS availability checks."""
+"""Git and Git LFS availability checks.
+
+Both checks are advisory and never report `Status.FAIL`: Git is only needed to
+fetch the Git LFS payloads, and the engine still builds from a plain source
+checkout. A missing or broken Git therefore degrades to a warning, so the
+environment stage cannot fail because of it.
+"""
 
 from __future__ import annotations
 
@@ -9,6 +15,10 @@ from .model import CheckResult, CheckSpec, Status
 
 COMMAND_TIMEOUT_SECONDS = 10
 
+GIT_INSTALL_HINT = (
+    "Install Git from https://git-scm.com/downloads if you need to fetch Git LFS assets; "
+    "the build itself does not require it."
+)
 GIT_LFS_INSTALL_HINT = (
     "Install Git LFS from https://git-lfs.com and run `git lfs install` once in this repository."
 )
@@ -49,9 +59,9 @@ def check_git_installation() -> CheckResult:
         return CheckResult(
             check_id="git.installation",
             title="Git Installation",
-            status=Status.FAIL,
+            status=Status.WARN,
             summary="Git is not available",
-            detail=(error,),
+            detail=(error, GIT_INSTALL_HINT),
             data={"installed": False},
         )
 
@@ -61,9 +71,9 @@ def check_git_installation() -> CheckResult:
         return CheckResult(
             check_id="git.installation",
             title="Git Installation",
-            status=Status.FAIL,
+            status=Status.WARN,
             summary="Git command failed",
-            detail=(result.stderr.strip() or f"Exit code: {result.returncode}",),
+            detail=(result.stderr.strip() or f"Exit code: {result.returncode}", GIT_INSTALL_HINT),
             data={"installed": False, "exit_code": result.returncode},
         )
 
@@ -114,7 +124,7 @@ def _lfs_failure(message: str, exit_code: int) -> CheckResult:
     return CheckResult(
         check_id="git.lfs",
         title="Git LFS",
-        status=Status.FAIL,
+        status=Status.WARN,
         summary=summary,
         detail=detail,
         data={
@@ -129,12 +139,14 @@ def _lfs_failure(message: str, exit_code: int) -> CheckResult:
 def check_git_lfs() -> CheckResult:
     result, error = _run_git(("lfs", "version"))
     if error is not None:
+        # Without Git there is no LFS either, so point at the tool that is missing.
+        hint = GIT_INSTALL_HINT if shutil.which("git") is None else GIT_LFS_INSTALL_HINT
         return CheckResult(
             check_id="git.lfs",
             title="Git LFS",
-            status=Status.FAIL,
+            status=Status.WARN,
             summary="Git LFS is not available",
-            detail=(error,),
+            detail=(error, hint),
             data={"available": False},
         )
 

@@ -5,6 +5,9 @@ by substituting `shutil.which` and `subprocess` inside `envcheck.gitcheck`: git
 missing, git without Git LFS, git with a Git LFS helper that cannot run, and a
 working pair. Nothing here reads the machine's real toolchain, so the suite gives
 the same answer in a bare container and on a fully set-up workstation.
+
+Git is advisory — the engine builds without it — so every situation here is
+expected to yield `OK` or `WARN`, never `FAIL`.
 """
 
 from __future__ import annotations
@@ -62,16 +65,18 @@ class GitCheckTests(unittest.TestCase):
             return check_git_installation(), check_git_lfs()
 
     def test_git_missing(self) -> None:
-        """Neither git nor a Git LFS helper exists: both checks fail, no command runs."""
+        """Neither git nor a Git LFS helper exists: both checks warn, no command runs."""
         git_result, lfs_result = self.run_checks(tools={}, responses={})
 
-        self.assertIs(git_result.status, Status.FAIL)
+        self.assertIs(git_result.status, Status.WARN)
         self.assertEqual(git_result.summary, "Git is not available")
-        self.assertEqual(git_result.detail, ("Git executable was not found on PATH",))
+        self.assertEqual(git_result.detail[0], "Git executable was not found on PATH")
+        self.assertTrue(git_result.detail[1].startswith("Install Git"))
 
-        self.assertIs(lfs_result.status, Status.FAIL)
+        self.assertIs(lfs_result.status, Status.WARN)
         self.assertEqual(lfs_result.summary, "Git LFS is not available")
-        self.assertEqual(lfs_result.detail, ("Git executable was not found on PATH",))
+        self.assertEqual(lfs_result.detail[0], "Git executable was not found on PATH")
+        self.assertTrue(lfs_result.detail[1].startswith("Install Git"))
         self.assertFalse(lfs_result.data["available"])
 
     def test_git_without_lfs(self) -> None:
@@ -94,7 +99,7 @@ class GitCheckTests(unittest.TestCase):
                 self.assertIs(git_result.status, Status.OK)
                 self.assertEqual(git_result.summary, GIT_VERSION)
 
-                self.assertIs(lfs_result.status, Status.FAIL)
+                self.assertIs(lfs_result.status, Status.WARN)
                 self.assertEqual(lfs_result.summary, "Git LFS is not installed")
                 self.assertEqual(lfs_result.data["reason"], "not-installed")
                 self.assertTrue(lfs_result.detail[0].startswith("Install Git LFS"))
@@ -111,7 +116,7 @@ class GitCheckTests(unittest.TestCase):
         )
 
         self.assertIs(git_result.status, Status.OK)
-        self.assertIs(lfs_result.status, Status.FAIL)
+        self.assertIs(lfs_result.status, Status.WARN)
         self.assertEqual(lfs_result.summary, "Git LFS is installed but could not be executed")
         self.assertEqual(lfs_result.data["reason"], "not-executable")
         self.assertEqual(lfs_result.data["executable"], GIT_LFS_PATH)
@@ -136,6 +141,36 @@ class GitCheckTests(unittest.TestCase):
         self.assertTrue(lfs_result.data["available"])
         self.assertEqual(lfs_result.data["version"], LFS_VERSION)
         self.assertEqual(lfs_result.detail, ("Git LFS command is available through Git",))
+
+    def test_checks_never_fail(self) -> None:
+        """Invariant: no shell state produces a failure.
+
+        Any `Status.FAIL` stops the environment stage, and the engine builds
+        without Git, so these checks are only allowed to pass or warn.
+        """
+        scenarios = (
+            ("git missing", {}, {}),
+            (
+                "git broken",
+                {"git": GIT_PATH},
+                {
+                    ("--version",): completed((GIT_PATH, "--version"), 1, stderr="fatal: not a git installation"),
+                    ("lfs", "version"): completed((GIT_PATH, "lfs", "version"), 1, stderr=LFS_NOT_A_COMMAND),
+                },
+            ),
+            (
+                "lfs missing",
+                {"git": GIT_PATH},
+                {
+                    ("--version",): completed((GIT_PATH, "--version"), 0, stdout=GIT_VERSION),
+                    ("lfs", "version"): completed((GIT_PATH, "lfs", "version"), 1, stderr=LFS_NOT_A_COMMAND),
+                },
+            ),
+        )
+        for label, tools, responses in scenarios:
+            with self.subTest(scenario=label):
+                for result in self.run_checks(tools=tools, responses=responses):
+                    self.assertIsNot(result.status, Status.FAIL, f"{result.check_id} failed")
 
 
 if __name__ == "__main__":
