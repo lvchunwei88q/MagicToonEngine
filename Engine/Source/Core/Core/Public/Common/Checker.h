@@ -12,8 +12,8 @@ using RESULT = signed int;
 using HRESULT = long;
 #endif
 
-#ifndef FAILED
-#define FAILED(hr) (((RESULT)(hr)) < 0)
+#ifndef MAGIC_FAILED
+#define MAGIC_FAILED(hr) (((RESULT)(hr)) < 0)
 #endif
 
 #ifndef MAGIC_IN_IDE
@@ -100,7 +100,7 @@ private:
 #if defined(_WIN32)
 inline void ThrowIfFailed(HRESULT hr)
 {
-    if (FAILED(static_cast<RESULT>(hr)))
+    if (MAGIC_FAILED(static_cast<RESULT>(hr)))
     {
         throw HrException(static_cast<RESULT>(hr));
     }
@@ -108,7 +108,7 @@ inline void ThrowIfFailed(HRESULT hr)
 #else
 inline void ThrowIfFailed(RESULT hr)
 {
-    if (FAILED(hr))
+    if (MAGIC_FAILED(hr))
     {
         throw HrException(hr);
     }
