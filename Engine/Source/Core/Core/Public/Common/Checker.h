@@ -71,7 +71,7 @@ inline To* SafeCast(From* ptr) {
 }
 
 #ifdef __linux__
-    #define sprintf_s snprintf
+    #define sprintf_s(buf, ...) snprintf((buf), sizeof(buf), __VA_ARGS__)
 #endif
 inline std::string HrToString(HRESULT hr)
 {
