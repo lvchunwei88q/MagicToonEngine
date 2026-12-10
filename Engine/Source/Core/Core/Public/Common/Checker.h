@@ -4,7 +4,7 @@
 #include <type_traits>
 #include <stdexcept>
 
-using HRESULT = long;
+using HRESULT = signed int;
 using UINT = unsigned int;
 
 #ifndef FAILED
