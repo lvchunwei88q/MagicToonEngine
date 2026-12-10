@@ -70,12 +70,18 @@ inline To* SafeCast(From* ptr) {
     return nullptr;
 }
 
+#ifdef __linux__
+    #define sprintf_s snprintf
+#endif
 inline std::string HrToString(HRESULT hr)
 {
     char s_str[64] = {};
     sprintf_s(s_str, "HRESULT of 0x%08X", static_cast<UINT>(hr));
     return std::string(s_str);
 }
+#ifdef __linux__
+    #undef sprintf_s
+#endif
 
 class HrException : public std::runtime_error
 {
