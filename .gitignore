@@ -361,3 +361,10 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# ---------------------------------------------------------------------------
+# MagicToonEngine project-specific
+# ---------------------------------------------------------------------------
+
+# Build output (CMake runtime output goes here, see Engine/Cmake)
+/Binary/
