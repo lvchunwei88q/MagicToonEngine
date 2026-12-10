@@ -13,7 +13,7 @@ using HRESULT = long;
 #endif
 
 #ifndef MAGIC_FAILED
-#define MAGIC_FAILED(hr) (((RESULT)(hr)) < 0)
+#define MAGIC_FAILED(hr) ((hr) < 0)
 #endif
 
 #ifndef MAGIC_IN_IDE
