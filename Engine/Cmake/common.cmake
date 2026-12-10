@@ -18,7 +18,8 @@ set(THIRD_PARTY_DIR ${CMAKE_SOURCE_DIR}/Engine/ThirdParty)
 # Define the content root directory
 set(CONTENT_DIR ${CMAKE_SOURCE_DIR}/Engine/Content)
 
-# Set the output directory for runtime files
+# Set the output directory for compiled libraries and executables
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/Binary/$<CONFIG>)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/Binary/$<CONFIG>)
 # Set the output directory for generated files
 set(CMAKE_GENERATE_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/out/engine_codegen_generate)
