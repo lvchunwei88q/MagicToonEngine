@@ -21,6 +21,8 @@ ThirdPartyCoreModule(SPIRV-Cross)
 ThirdPartyCoreModule(WICTextureLoader)
 ThirdPartyCoreModule(Lua)
 ThirdPartyCoreModule(PLFW)
+ThirdPartyCoreModule(D3D12MemoryAllocator)
+# VulkanMemoryAllocator This is a single-header library, so there's no need to build a target.
 
 # Engine Core projects.
 CoreModule(Core)
